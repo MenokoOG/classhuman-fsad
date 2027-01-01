@@ -108,3 +108,11 @@
   .lesson-row { grid-template-columns: minmax(0, 1fr); }
   .lesson-row > :last-child { grid-column: 1; grid-row: auto; }
 }
+
+/* The pages made from 1 page file each. 3 of them sit on their own band color. */
+.finder-band { background: var(--band-finder); }
+.tested-band { background: var(--band-tested); }
+.about-band { background: var(--band-about); }
+
+/* An exam's section on the exam maps page. Its heading bar brings most of the gap above it. */
+.exam { margin-top: 12px; }
