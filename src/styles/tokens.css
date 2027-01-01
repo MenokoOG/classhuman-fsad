@@ -1,0 +1,87 @@
+/* Tokens. Light values first, dark values under the system's dark setting. There's no theme switch.
+   Every color the site uses is named here or in stages.css, so the contrast test can read it. */
+:root {
+  --bg: #ffffff;
+  --alt: #f4f5f7;
+  --ink: #111418;
+  --mute: #4b5563;
+  --line: #d9dde3;
+  --code: #f6f7f9;
+
+  /* Code colors. */
+  --kw: #c4161c;
+  --str: #0a5c36;
+  --com: #5b6472;
+  --fn: #0a49c9;
+  --num: #9a5b00;
+
+  /* How much of a stage's line color goes into a tint:
+     color-mix(in oklab, var(--c-line) var(--tint), var(--bg)). */
+  --tint: 9%;
+  --soft: 18%;
+  --wash: 4%;
+
+  /* Section backgrounds. Text on them is --ink. */
+  --band-setup: #dcebff;
+  --band-tested: #d9f3e4;
+  --band-finder: #ffe6ef;
+  --band-about: #efe6ff;
+  --band-map: #fff3d1;
+  --check: #dff5e6;
+  --check-ink: #00633a;
+  --note: #fff1bf;
+  --note-line: #e8cc62;
+  --note-warn: #ffe1dd;
+  --note-warn-line: #f0a49b;
+  --note-pause: #dff5e6;
+  --note-pause-line: #9ed8b3;
+
+  /* The same in both themes. */
+  --rules: #c04a00;
+  --on-fill: #ffffff;
+  --hero-bg: #2a0f3d;
+  --hero-ink: #ffffff;
+  --hero-brand: #ffd98a;
+  --hero-panel: rgb(26 9 40 / 0.7);
+  --hero-cta: #ffd23f;
+  --hero-cta-ink: #2a0f3d;
+
+  --font-display: "Chakra Petch", Figtree, system-ui, sans-serif;
+  --font-body: Figtree, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1116;
+    --alt: #151a21;
+    --ink: #e9edf2;
+    --mute: #a3adba;
+    --line: #2a313b;
+    --code: #0a0d11;
+
+    --kw: #ff7b72;
+    --str: #7ee2a8;
+    --com: #8b949e;
+    --fn: #79b8ff;
+    --num: #ffc66d;
+
+    --tint: 18%;
+    --soft: 32%;
+    --wash: 8%;
+
+    --band-setup: #0d1a30;
+    --band-tested: #0c2118;
+    --band-finder: #260f19;
+    --band-about: #190f2b;
+    --band-map: #1c1409;
+    --check: #10291b;
+    --check-ink: #7ee2a8;
+    --note: #2b2410;
+    --note-line: #5c4c1a;
+    --note-warn: #34130f;
+    --note-warn-line: #7a2c24;
+    --note-pause: #10291b;
+    --note-pause-line: #245c3b;
+  }
+}

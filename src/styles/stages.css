@@ -1,0 +1,25 @@
+/* One class per stage. Write it through stageClass(stageId), never by hand.
+   --c-fill is a background that carries white text. It's the same in both themes.
+   --c-line is for borders, connectors, dots and outlines. It's lighter in the dark theme.
+   A stage color is never a text color. */
+.stage-wake-the-rookery { --c-fill: #0a5cff; --c-line: #0a5cff; }
+.stage-live-without-earth { --c-fill: #c04a00; --c-line: #c04a00; }
+.stage-dig-the-vault { --c-fill: #00804a; --c-line: #00804a; }
+.stage-raise-the-second-nest { --c-fill: #9a6500; --c-line: #9a6500; }
+.stage-open-the-earth-link { --c-fill: #d9261c; --c-line: #d9261c; }
+.stage-first-light { --c-fill: #b8369a; --c-line: #b8369a; }
+.stage-north-relay { --c-fill: #7a3cff; --c-line: #7a3cff; }
+.stage-east-relay { --c-fill: #007a87; --c-line: #007a87; }
+.stage-west-relay { --c-fill: #c2185b; --c-line: #c2185b; }
+
+@media (prefers-color-scheme: dark) {
+  .stage-wake-the-rookery { --c-line: #3e7eff; }
+  .stage-live-without-earth { --c-line: #d75f24; }
+  .stage-dig-the-vault { --c-line: #2b955e; }
+  .stage-raise-the-second-nest { --c-line: #af7824; }
+  .stage-open-the-earth-link { --c-line: #f14234; }
+  .stage-first-light { --c-line: #d451b3; }
+  .stage-north-relay { --c-line: #8b6afe; }
+  .stage-east-relay { --c-line: #2c919e; }
+  .stage-west-relay { --c-line: #e84579; }
+}
