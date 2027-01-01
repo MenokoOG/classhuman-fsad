@@ -77,7 +77,10 @@ export function createOfflineController(options: OfflineOptions): OfflineControl
       // The second argument catches a failed register() only. An error thrown while handling a
       // registration that worked is not a failed registration, so it is left to surface as itself.
       void container.register(options.scriptUrl, { scope: options.scope }).then(
-        (registered) => {
+        (registered: ServiceWorkerRegistration | undefined) => {
+          // The type says a registration always comes back. A browser set to block service workers
+          // resolves with nothing instead, and reading a field of nothing would throw on every page.
+          if (!registered) return publish({ status: "unsupported" });
           registration = registered;
           if (registered.active) publish({ status: "ready" });
           if (registered.waiting && container.controller) publish({ updateReady: true });

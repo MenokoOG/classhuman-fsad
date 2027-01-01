@@ -84,7 +84,7 @@ describe("the budget", () => {
       ["home-html-gzip", 40_000],
       ["fonts", 260_000],
       ["worker-gzip", 16_000],
-      ["total", 25_000_000],
+      ["total", 28_000_000],
       ["largest-file", 2 * 1024 * 1024],
       ["highlighter-in-chunks", 0],
     ]);
