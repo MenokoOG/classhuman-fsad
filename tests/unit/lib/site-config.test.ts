@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BASE_PATH, SITE_NAME, withBasePath } from "@/lib/site-config";
 
 describe("site constants", () => {
-  it("holds the names the spec fixes", () => {
+  it("holds the site's fixed names", () => {
     expect(SITE_NAME).toBe("classHuman AI FSAD");
     expect(BASE_PATH).toBe("/classhuman-fsad");
   });
