@@ -5,7 +5,7 @@ const sheet = readSheet("base.css");
 const rule = (selector: string): Record<string, string> => Object.fromEntries(sheet.base.get(selector) ?? []);
 
 describe("base.css", () => {
-  it("defines the 5 shared classes of spec 7.7 and the weights bar, and no other class", () => {
+  it("defines the 5 shared classes and the weights bar, and no other class", () => {
     expect([...classNames(sheet)].sort()).toEqual(["band", "band-alt", "bar", "skip-link", "visually-hidden", "wrap"]);
   });
 

@@ -3,7 +3,7 @@ import { classNames, readSheet, valueOf } from "./support/read-css";
 
 const sheet = readSheet("tokens.css");
 
-/** Spec 7.1: token, light value, dark value. */
+/** Each themed token: its name, its light value, its dark value. */
 const THEMED: readonly (readonly [string, string, string])[] = [
   ["--bg", "#ffffff", "#0e1116"],
   ["--alt", "#f4f5f7", "#151a21"],
@@ -47,7 +47,7 @@ const FIXED: readonly (readonly [string, string])[] = [
 ];
 
 describe("tokens.css", () => {
-  it("holds the light and dark values of spec 7.1", () => {
+  it("holds the light and dark value of every themed token", () => {
     for (const [name, light, dark] of THEMED) {
       expect(valueOf(sheet, ":root", "light", name), name).toBe(light);
       expect(valueOf(sheet, ":root", "dark", name), name).toBe(dark);

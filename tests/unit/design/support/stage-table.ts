@@ -1,4 +1,4 @@
-/** The stage color table of spec 7.2, as written there. The tests hold the CSS to it. */
+/** The stage color table: each stage's colors and the contrast figures the design states for them. The tests hold the CSS to it. */
 export interface StageRow {
   readonly id: string;
   /** `--c-fill` in both themes, and `--c-line` in light. */

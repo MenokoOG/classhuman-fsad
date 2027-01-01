@@ -90,7 +90,7 @@ describe.each(THEMES)("mark contrast, %s theme", (theme) => {
   });
 });
 
-describe("spec 7.2, the stage table recomputed", () => {
+describe("the stage table recomputed", () => {
   it.each(STAGE_TABLE)("$id", (row) => {
     const inLight = light.find(({ id }) => id === row.id);
     const inDark = dark.find(({ id }) => id === row.id);
@@ -102,13 +102,13 @@ describe("spec 7.2, the stage table recomputed", () => {
   });
 });
 
-describe("spec 7.3, the faults fixed", () => {
+describe("the contrast faults fixed", () => {
   it("dark borders reach 4.15 on their tint", () => {
     expect(Math.min(...dark.map(({ line, tint }) => contrast(line, tint)))).toBeGreaterThanOrEqual(4.15);
   });
 
   it("dark marks reach 4.61 on --alt and 4.98 on --bg", () => {
-    // 4.606 is the lowest, and the spec writes it as 4.61, so the floor here is the rounded figure.
+    // 4.606 is the lowest, and the design states it as 4.61, so the floor here is the rounded figure.
     expect(Math.min(...dark.map(({ line }) => contrast(line, token("dark", "--alt")))).toFixed(2)).toBe("4.61");
     expect(Math.min(...dark.map(({ line }) => contrast(line, token("dark", "--bg"))))).toBeGreaterThanOrEqual(4.98);
   });
@@ -136,8 +136,8 @@ describe("spec 7.3, the faults fixed", () => {
   });
 
   it("the focus ring's lowest dark figure is 4.21, on the red stage fill", () => {
-    // The spec says 4.92 for both themes. That holds in light. In dark, --ink is #e9edf2 where the
-    // spec's figure used white, so the ring is 4.21 to 5.00 on the 9 fills. Still over the 3 to 1 target.
+    // The design states 4.92 for both themes. That holds in light. In dark, --ink is #e9edf2 where
+    // that figure used white, so the ring is 4.21 to 5.00 on the 9 fills. Still over the 3 to 1 target.
     const onFills = dark.map(({ id, fill }) => ({ id, ratio: ringContrast("dark", fill) }));
     const lowest = onFills.reduce((a, b) => (a.ratio <= b.ratio ? a : b));
     expect(lowest.id).toBe("open-the-earth-link");

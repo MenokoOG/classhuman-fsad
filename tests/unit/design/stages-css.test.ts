@@ -5,7 +5,7 @@ import { STAGE_TABLE } from "./support/stage-table";
 const sheet = readSheet("stages.css");
 
 describe("stages.css", () => {
-  it("defines exactly the 9 stage classes of spec 7.2", () => {
+  it("defines exactly the 9 stage classes", () => {
     const expected = STAGE_TABLE.map(({ id }) => `stage-${id}`).sort();
     expect(expected).toHaveLength(9);
     expect([...classNames(sheet)].sort()).toEqual(expected);
