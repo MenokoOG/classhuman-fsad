@@ -8,6 +8,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
+  // axe is the slow part, and it keeps 1 core busy per worker.
+  workers: process.env.CI ? "100%" : "75%",
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     // Tests run against the static export, served under the base path
