@@ -1,0 +1,47 @@
+/* Page layout: the sections of the home page, and the pages src/app lays out.
+   Every color comes from tokens.css or from a stage class. A stage color is never a text color.
+   Where a rule reaches into course text, it names an element, never another unit's class. */
+
+/* Home: the flight map band. */
+.map-band { background: var(--band-map); }
+.map-band p { margin-top: 8px; }
+
+/* Home: the path. Each stage is a card. */
+.stages { display: grid; gap: 12px; margin: 22px 0 0; padding: 0; list-style: none; }
+
+/* Home: the 5 rules, on their own color in both themes. Each rule's first sentence is its name. */
+.rules-band { background: var(--rules); color: var(--on-fill); }
+.rules-band p { margin-top: 8px; }
+.rules-band ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 18px 36px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rules-band li { margin: 0; }
+.rules-band li strong { display: block; margin-bottom: 2px; font-size: 19px; }
+
+/* Home: the setup notes. Each heading and what's under it is a part. The parts sit side by side
+   where there's room, and the last one spans the page. */
+.setup-band { background: var(--band-setup); }
+.setup-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 28px 48px; }
+.setup-part:last-child { grid-column: 1 / -1; }
+.setup-part h2 { width: auto; margin: 0 0 14px; padding: 0; border: 0; font: 700 clamp(24px, 3vw, 34px)/1.1 var(--font-display); letter-spacing: 0; }
+.setup-part ul, .setup-part ol { margin-bottom: 0; }
+
+/* Home: links to the other pages. */
+.page-links { display: flex; flex-wrap: wrap; gap: 10px 12px; margin: 16px 0 0; padding: 0; list-style: none; }
+.page-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 2px solid var(--ink);
+  border-radius: 22px;
+  background: var(--bg);
+  font-weight: 600;
+  text-decoration: none;
+}
+.page-links a:hover { text-decoration: underline; }
