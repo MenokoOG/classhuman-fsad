@@ -6,6 +6,7 @@
 import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { RebuildError } from "./errors.mjs";
+import { sourceFaults } from "./lock-sources.mjs";
 import { confine } from "./workspace.mjs";
 
 const FOLDER = "rebuild/locks";
@@ -145,7 +146,7 @@ export function lockFaults(lessons, committed) {
  * Check the committed lock files, then copy them into the workspace under
  * their real names, over the replayed files.
  *
- * @throws {RebuildError} when a file is missing or the files don't fit the lessons.
+ * @throws {RebuildError} when a file is missing, the files don't fit the lessons, or a lock fetches from somewhere other than a public registry.
  */
 export function applyLocks(root, plan, workspace) {
   const read = (file) => {
@@ -155,9 +156,9 @@ export function applyLocks(root, plan, workspace) {
       throw new RebuildError(`${FOLDER}/${file.repo}/${file.name}.txt is missing. Make the lock files with "node scripts/rebuild.mjs --mode lessons --repo all --write-locks".`);
     }
   };
-  const [pyproject, , packageJson] = LOCK_FILES.map(read);
-  const faults = lockFaults(lessonDependencies(plan), { pyproject, packageJson });
-  if (faults.length > 0) throw new RebuildError(`the committed lock files don't fit the lessons:\n${faults.map((fault) => `  ${fault}`).join("\n")}`);
+  const [pyproject, uvLock, packageJson, packageLock] = LOCK_FILES.map(read);
+  const faults = [...lockFaults(lessonDependencies(plan), { pyproject, packageJson }), ...sourceFaults({ uvLock, packageLock })];
+  if (faults.length > 0) throw new RebuildError(`the committed lock files can't be used:\n${faults.map((fault) => `  ${fault}`).join("\n")}`);
   for (const file of LOCK_FILES) copyFileSync(lockPath(root, file), confine(workspace.repo(file.repo), file.name));
 }
 

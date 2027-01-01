@@ -264,8 +264,15 @@ describe("applyLocks and writeLocks", () => {
   it("stops with exit code 2 and every fault when the files don't fit the lessons, and copies nothing", () => {
     const workspace = tempWorkspace();
     const root = rootWith({ ...ALL, "pyproject.toml": PYPROJECT.replace('    "pymongo>=4.17.1",\n', ""), "package.json": PACKAGE.replace('"zod": "^4.6.7"', '"zod": "^4.6.7", "leftpad": "1"') });
-    expect(() => locks.applyLocks(root, buildPlan(course()), workspace)).toThrow(/the committed lock files don't fit the lessons:\n {2}pyproject\.toml: dependencies lacks pymongo.*\n {2}package\.json: "dependencies" lists/);
+    expect(() => locks.applyLocks(root, buildPlan(course()), workspace)).toThrow(/the committed lock files can't be used:\n {2}pyproject\.toml: dependencies lacks pymongo.*\n {2}package\.json: "dependencies" lists/);
     expect(existsSync(join(workspace.repo("rookery"), "uv.lock"))).toBe(false);
+  });
+
+  it("stops with exit code 2 when a lock fetches from somewhere other than a public registry, and copies nothing", () => {
+    const workspace = tempWorkspace();
+    const root = rootWith({ ...ALL, "uv.lock": '[[package]]\nname = "httpx"\nsource = { git = "https://example.com/httpx.git" }\n', "package-lock.json": JSON.stringify({ packages: { "node_modules/zod": { resolved: "https://example.com/zod.tgz", integrity: "sha512-abc" } } }) });
+    expect(() => locks.applyLocks(root, buildPlan(course()), workspace)).toThrow(expect.objectContaining({ exitCode: 2, message: expect.stringMatching(/can't be used:\n {2}uv\.lock line 3: a package that isn't from pypi\.org.*\n {2}package-lock\.json: node_modules\/zod isn't from registry\.npmjs\.org/) as unknown }) as Error);
+    expect(existsSync(join(workspace.repo("rookery"), "pyproject.toml"))).toBe(false);
   });
 
   it("writes the 4 files of a run back under the neutral names", () => {
