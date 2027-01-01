@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseMap } from "@/content/parse-map";
+import { lineOf } from "@/content/source-lines";
 import { contentError, FILE } from "../../fixtures/content/helpers";
 
 const rows = (...texts: string[]) => texts.map((text, index) => ({ line: index + 20, text }));
@@ -10,6 +11,10 @@ describe("parseMap", () => {
       { title: "Python core", stageIds: ["wake-the-rookery"] },
       { title: "The 3 relays", stageIds: ["north-relay", "east-relay"] },
     ]);
+  });
+
+  it("remembers each row's file line, for the validator", () => {
+    expect(parseMap(FILE, rows("Row: A | one", "Row: B | two, three")).map(lineOf)).toEqual([20, 21]);
   });
 
   it("returns nothing for no rows, and leaves the row count and the stage list to the validator", () => {

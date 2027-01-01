@@ -5,6 +5,8 @@ import type { ContainerRow } from "./parse-container.ts";
 import { expectHeaderKeys, headerValue, parseContentHeader } from "./parse-content-header.ts";
 import type { HeaderField } from "./parse-content-header.ts";
 import { expectInfoKeys } from "./parse-fence-info.ts";
+import { expectFences } from "./source-file.ts";
+import { rememberLine } from "./source-lines.ts";
 import type { FinderHit, FinderPage, FinderSituation, SourceFile } from "./types.ts";
 
 const OPEN = /^:::finder(?: |$)/;
@@ -13,7 +15,7 @@ const SHAPE = "the body of finder.md is 1 paragraph, a blank line, then 1 :::fin
 const ROWS = 'rows are "Situation: text", then 1 or more "Hit: lesson id | title | blurb"';
 const NO_HIT = 'this situation has no "Hit: " line';
 
-/** The rows of the `:::finder` container as situations, each with its hits (spec 2.7.18). */
+/** The rows of the `:::finder` container as situations, each with its hits. Each one's file line is remembered, for the validator. */
 function situations(file: string, rows: readonly ContainerRow[]): FinderSituation[] {
   const found: { readonly text: string; readonly hits: FinderHit[]; readonly line: number }[] = [];
   for (const row of rows) {
@@ -27,11 +29,11 @@ function situations(file: string, rows: readonly ContainerRow[]): FinderSituatio
     const [lessonId, title, blurb, ...rest] = row.text.startsWith("Hit: ") ? row.text.slice(5).split(" | ") : [];
     if (!last || !lessonId || !title || !blurb || rest.length > 0) throw new ContentError(file, row.line, "finder", ROWS);
     if (!SLUG.test(lessonId)) throw new ContentError(file, row.line, "finder", `"${lessonId}" isn't a lesson id`);
-    last.hits.push({ lessonId, title, blurb });
+    last.hits.push(rememberLine({ lessonId, title, blurb }, row.line));
   }
   const last = found.at(-1);
   if (last && last.hits.length === 0) throw new ContentError(file, last.line, "finder", NO_HIT);
-  return found.map(({ text, hits }) => ({ text, hits }));
+  return found.map(({ text, hits, line }) => rememberLine({ text, hits }, line));
 }
 
 /**
@@ -49,6 +51,7 @@ export function parseFinder(source: SourceFile): FinderPage {
   if (headerValue(header, "kind") !== "page") throw new ContentError(file, line("kind"), "kind", 'expected "page"');
   if (headerValue(header, "id") !== "finder") throw new ContentError(file, line("id"), "id", 'expected "finder"');
   if (file.split("/").at(-1) !== "finder.md") throw new ContentError(file, line("id"), "id", "a page's id equals its file name; this file isn't finder.md");
+  expectFences(file, lines);
   const at = lines.findIndex((text, index) => index >= header.bodyLine - 1 && OPEN.test(text) && !fenceLines.has(index + 1)) + 1;
   if (at === 0) throw new ContentError(file, 0, "finder", SHAPE);
   const [intro, ...more] = parseBlocks(file, lines, header.bodyLine, at - 1, { section: "page", lessonId: null });

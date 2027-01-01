@@ -50,7 +50,7 @@ describe("parseLesson", () => {
     expect(lesson).toMatchObject({ badgeSmall: true, short: "Adapter", navLabel: "AWS adapter", finderLabel: "One adapter behind your types" });
   });
 
-  it("reads the worked example of spec 2.11 (lesson t0) whole", () => {
+  it("reads the worked example (lesson t0) whole", () => {
     const source = readFixture("lesson-t0.md");
     const lesson = parseLesson(source, { id: "raise-the-second-nest", repo: "rookery-ts" });
     expect(lesson).toMatchObject({

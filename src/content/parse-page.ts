@@ -36,7 +36,7 @@ function homePage(source: SourceFile, header: ContentHeader): HomePage {
   };
 }
 
-/** A page whose body is a block sequence. setup.md has no title (spec 2.3), so the key is an error there. */
+/** A page whose body is a block sequence. setup.md has no title, so the key is an error there. */
 function contentPage(source: SourceFile, header: ContentHeader, id: ContentPage["id"]): ContentPage {
   expectHeaderKeys(header, id === "setup" ? ["kind", "id"] : BASE);
   const blocks = parseBlocks(source.file, source.lines, header.bodyLine, source.lines.length, { section: "page", lessonId: null });

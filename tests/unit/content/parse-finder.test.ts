@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseFinder } from "@/content/parse-finder";
 import { readSourceFile } from "@/content/source-file";
+import { lineOf } from "@/content/source-lines";
 import { contentError } from "../../fixtures/content/helpers";
 
 const FILE = "content/pages/finder.md";
@@ -39,6 +40,17 @@ describe("parseFinder", () => {
   it("reads a finder with no rows, and leaves the count and the lesson ids to the validator", () => {
     expect(parse(written(HEADER, body([]))).situations).toEqual([]);
     expect(parse(written(HEADER, body(["Situation: A", "Hit: gone | T | B"]))).situations[0]?.hits[0]?.lessonId).toBe("gone");
+  });
+
+  it("remembers the file line of the intro, each situation and each hit, for the validator", () => {
+    const finder = parse(written());
+    expect(lineOf(finder.intro)).toBe(7);
+    expect(finder.situations.map((situation) => [lineOf(situation), ...situation.hits.map(lineOf)])).toEqual([[10, 11, 12], [13, 14]]);
+  });
+
+  it("reports a fence that never closes at its opening line, not as a missing finder block", () => {
+    const lines = ["", "Intro.", "", '```flow title="x"', "a", "", ":::finder", ...ROWS, ":::"];
+    expect(contentError(() => parse(written(HEADER, lines)))).toMatchObject({ line: 9, field: "fence" });
   });
 
   it("doesn't take a :::finder line inside a fence for the block", () => {
