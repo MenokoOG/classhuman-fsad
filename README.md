@@ -2,7 +2,7 @@
 
 Full stack agentic developer: the follow-on course to Outpost 9, from classHuman AI. 65 build-first lessons in 9 stages. You build Rookery, the control system for a Mars settlement where agents propose repairs and people sign them.
 
-Version 1.0.0 is at https://menokoog.github.io/classhuman-fsad/.
+Version 1.0.1 is at https://menokoog.github.io/classhuman-fsad/.
 
 This is an independent course. Anthropic, Amazon Web Services, Microsoft, Google, Ollama and the other companies named in it did not make, review or endorse it.
 
@@ -111,10 +111,10 @@ The first visit saves the whole course on the device, about 27 MB. After that it
 You can point the smoke check at any copy of the site:
 
 ```bash
-node scripts/smoke-check.mjs https://menokoog.github.io/classhuman-fsad/ --expect-version 1.0.0
+node scripts/smoke-check.mjs https://menokoog.github.io/classhuman-fsad/ --expect-version 1.0.1
 ```
 
-Nothing rolls back on its own. If the smoke job fails, the new release is live and a person decides. To roll back, open Actions, choose the deploy workflow, choose "Run workflow" and enter the previous release tag. 1.0.0 has no earlier tag, so its only fallback is to unpublish the Pages site.
+Nothing rolls back on its own. If the smoke job fails, the new release is live and a person decides. To roll back, open Actions, choose the deploy workflow, choose "Run workflow" and enter the previous release tag.
 
 The workflow needs 2 repository settings: the Pages source is "GitHub Actions", and the `github-pages` environment allows both the `main` branch and `v*.*.*` tags. A manual run starts on `main` and carries the tag as an input.
 
@@ -127,7 +127,7 @@ The workflow needs 2 repository settings: the Pages source is "GitHub Actions", 
 - The count after every lesson isn't checked in CI, only the final counts.
 - Outpost 9 leaving this site's data alone isn't checked in CI, which has no build of it. It's checked by hand before a release.
 - Nobody watches the lessons' own packages for advisories.
-- The rollback path, until a second release exists.
+- The rollback path. It hasn't been used yet.
 - The live site beyond the 4 smoke checks.
 - Whether the exam maps still match the vendors' current outlines. Each map carries the date it was checked.
 - The links to other sites. A dead link is possible.

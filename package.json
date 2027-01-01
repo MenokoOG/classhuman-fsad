@@ -1,6 +1,6 @@
 {
   "name": "classhuman-fsad",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "classHuman AI FSAD: a static, offline-capable course site for full stack agentic developers, from classHuman AI.",
   "license": "Apache-2.0",

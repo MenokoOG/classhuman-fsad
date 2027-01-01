@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 /**
  * The explainer: what the course holds, where progress lives, the progress
  * file and its format, offline use, trainer notes and what the site never
- * sends. Every count comes from the content, and the example file is a real
+ * sends. It also says why the course asks for so much code. Every count comes from the content, and the example file is a real
  * one, made at build time by the code that writes a download.
  */
 export default async function HowItWorksPage() {
@@ -56,6 +56,17 @@ export default async function HowItWorksPage() {
               tested&quot; lines say what a lesson didn&apos;t check.
             </p>
             <p>The site doesn&apos;t run code. You type and run it on your own computer.</p>
+            <h3 id="why-code">Why so much code?</h3>
+            <p>Because software is code. It&apos;s that simple.</p>
+            <p>
+              Our founder&apos;s father was a mainframe programmer and analyst. Our founder is a full stack agentic developer. The machines
+              changed between them, and the work is still code.
+            </p>
+            <p>
+              Every system ever created is code, and so is every system that will be. That includes artificial intelligence: code trains the
+              model, and code runs it. An agent can write code for you. A person still has to read it, test it and sign for it.
+            </p>
+            <p>We believe in awesome, trustworthy, safe and secure code.</p>
           </div>
         </section>
 

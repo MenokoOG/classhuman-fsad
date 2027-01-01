@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.0.1] - 2027-01-01
+
+### Added
+
+- "How it works" has a new section, "Why so much code?". It says what classHuman AI believes about code.
+
 ## [1.0.0] - 2027-01-01
 
 ### Added

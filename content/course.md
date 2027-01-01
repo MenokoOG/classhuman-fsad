@@ -1,7 +1,7 @@
 ---
 kind: course
 id: fsad
-version: 1.0.0
+version: 1.0.1
 title: classHuman AI FSAD
 description: classHuman AI FSAD, full stack agentic developer, is engineer onboarding in sixty-five build-first lessons. You build Rookery, the control system for a Mars settlement where agents propose repairs and people sign them. It covers a Python and TypeScript agent stack, local models with measured results, Claude, AWS, Microsoft Foundry and Google Cloud. A colorful flight map tracks progress in the browser. It follows the Outpost 9 Python course.
 stages: 9
