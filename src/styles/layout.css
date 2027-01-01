@@ -45,3 +45,66 @@
   text-decoration: none;
 }
 .page-links a:hover { text-decoration: underline; }
+
+/* A lesson page sits on a wash of its stage's color. */
+.lesson-page { background: color-mix(in oklab, var(--c-line) var(--wash), var(--bg)); }
+
+/* The 2 links at the foot of a lesson or a stage: the one before and the one after. */
+.pager { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 36px; }
+.pager-link {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-height: 64px;
+  padding: 10px 16px;
+  border: 2px solid var(--c-line, var(--ink));
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--c-line, var(--bg)) var(--tint), var(--bg));
+  text-decoration: none;
+}
+.pager-next { grid-column: 2; justify-items: end; text-align: end; }
+.pager-way { color: var(--mute); font-size: 14px; font-weight: 600; }
+.pager-name { font-weight: 800; }
+.pager-link:hover .pager-name { text-decoration: underline; }
+
+/* A stage's own page: its name on its fill color, then its lessons. */
+.course-stage { background: color-mix(in oklab, var(--c-line) var(--wash), var(--bg)); }
+.course-stage-top { padding: 26px max(5vw, 16px); background: var(--c-fill); color: var(--on-fill); }
+.course-stage-top h1 { margin: 0; }
+.course-stage-subject { margin: 0 0 4px; font-weight: 600; }
+.course-stage-label { margin: 8px 0 0; font-size: 14px; }
+.course-stage-facts { margin-bottom: 28px; font-size: 18px; }
+.lesson-rows { display: grid; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
+.lesson-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 16px;
+  align-items: center;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--bg);
+  box-shadow: inset 0 -3px var(--c-line);
+}
+.lesson-row-link { display: flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 800; font-size: 18px; text-decoration: none; }
+.lesson-row-link:hover .lesson-row-title { text-decoration: underline; }
+.lesson-row-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 4px solid var(--c-line);
+  border-radius: 50%;
+  background: var(--bg);
+  font: 700 15px/1 var(--font-display);
+}
+.lesson-row-badge-small { font-size: 12px; letter-spacing: -0.02em; }
+.lesson-row-lede { grid-column: 1; margin: 0; color: var(--mute); }
+.lesson-row > :last-child { grid-column: 2; grid-row: 1 / span 2; margin: 0; white-space: nowrap; }
+
+@media (max-width: 600px) {
+  .pager { grid-template-columns: minmax(0, 1fr); }
+  .pager-next { grid-column: 1; }
+  .lesson-row { grid-template-columns: minmax(0, 1fr); }
+  .lesson-row > :last-child { grid-column: 1; grid-row: auto; }
+}
