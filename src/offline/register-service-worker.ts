@@ -74,16 +74,21 @@ export function createOfflineController(options: OfflineOptions): OfflineControl
       container.addEventListener("controllerchange", () => {
         if (updateRequested) options.reload();
       });
-      container
-        .register(options.scriptUrl, { scope: options.scope })
-        .then((registered) => {
+      // The second argument catches a failed register() only. An error thrown while handling a
+      // registration that worked is not a failed registration, so it is left to surface as itself.
+      void container.register(options.scriptUrl, { scope: options.scope }).then(
+        (registered) => {
           registration = registered;
           if (registered.active) publish({ status: "ready" });
           if (registered.waiting && container.controller) publish({ updateReady: true });
+          // A worker can already be past "installing" when this page registers, for example when
+          // another tab started the install. So the waiting worker is watched too.
           watch(registered.installing, container);
+          watch(registered.waiting, container);
           registered.addEventListener("updatefound", () => watch(registered.installing, container));
-        })
-        .catch(() => fail("REGISTER_FAILED"));
+        },
+        () => fail("REGISTER_FAILED"),
+      );
     },
     applyUpdate() {
       const waiting = registration?.waiting;

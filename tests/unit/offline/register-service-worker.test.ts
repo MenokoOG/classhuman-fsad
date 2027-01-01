@@ -91,6 +91,60 @@ describe("offline controller", () => {
     expect(controller.snapshot().updateReady).toBe(true);
   });
 
+  it("is ready once a first worker that was already waiting, with none active, activates", async () => {
+    const { controller, container, start } = setup();
+    if (!container) throw new Error("no container");
+    const worker = new FakeWorker("installed");
+    container.registration.waiting = worker;
+    await start();
+    expect(controller.snapshot()).toEqual({ status: "pending", updateReady: false });
+    worker.become("activating");
+    expect(controller.snapshot()).toEqual({ status: "pending", updateReady: false });
+    worker.become("activated");
+    expect(controller.snapshot()).toEqual({ status: "ready", updateReady: false });
+  });
+
+  it("reports a first worker that was already waiting and then fails", async () => {
+    const { controller, container, onError, start } = setup();
+    if (!container) throw new Error("no container");
+    const worker = new FakeWorker("installed");
+    container.registration.waiting = worker;
+    await start();
+    worker.become("redundant");
+    expect(controller.snapshot().status).toBe("failed");
+    expect(onError).toHaveBeenCalledWith("INSTALL_FAILED");
+  });
+
+  it("clears the update flag when a version that was waiting at page open takes over", async () => {
+    const { controller, container, start } = setup();
+    if (!container) throw new Error("no container");
+    container.controller = new FakeWorker("activated");
+    container.registration.active = container.controller;
+    const next = new FakeWorker("installed");
+    container.registration.waiting = next;
+    await start();
+    controller.applyUpdate();
+    next.become("activated");
+    expect(controller.snapshot()).toEqual({ status: "ready", updateReady: false });
+  });
+
+  it("lets a listener's own error through, and doesn't call a registration that worked a failed one", async () => {
+    const { controller, container, onError } = setup();
+    if (!container) throw new Error("no container");
+    container.registration.active = new FakeWorker("activated");
+    const registered = Promise.resolve(container.registration);
+    const then = vi.spyOn(registered, "then");
+    container.register = () => registered;
+    controller.subscribe(() => {
+      throw new Error("the listener broke");
+    });
+    controller.start();
+    await expect(then.mock.results[0]?.value).rejects.toThrow("the listener broke");
+    await Promise.resolve();
+    expect(controller.snapshot().status).toBe("ready");
+    expect(onError).not.toHaveBeenCalled();
+  });
+
   it("does nothing on applyUpdate when no version is waiting", async () => {
     const { controller, container, reload, start } = setup();
     await start();
