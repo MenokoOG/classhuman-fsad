@@ -27,7 +27,7 @@ content/
 
 1. UTF-8, no byte order mark, LF line ends, exactly 1 final newline.
 2. Line 1 is `---`. Header lines follow. The next `---` line ends the header. The rest is the body.
-3. Outside fences: no tab, no trailing space and no hidden character (see below).
+3. Outside a fence's content: no tab, no trailing space and no hidden character (see below). A fence's opening line is checked like prose.
 4. Raw HTML has no meaning. A `<` in prose is text.
 
 ## Header
@@ -121,6 +121,8 @@ A paragraph is exactly 1 line. To start a paragraph with text that looks like an
 
 Strong, emphasis and links hold text and code only. They don't nest. `_` is plain text. A lone `*`, backtick, `[`, `]` or `\` is an error, so write it escaped.
 
+Some text is plain and not inline. It's shown as written, so a `*`, a backtick or a `\` in it stays on the page as that character, with no error. The plain fields are: header values of type text, `###` headings, the text of `Step: `, `Break: ` and `Sub: ` lines, note and diagram titles, a facts term, a weights label and value, map and finder rows, and the text after a docs link.
+
 A link target is one of:
 
 | Target | Goes to |
@@ -145,11 +147,13 @@ uv run pytest -q
 
 The open line is the backticks, a kind, then `name="value"` pairs and flags with 1 space between. The close line is the same backticks alone. Use more backticks than the longest run inside. An empty fence is an error.
 
-The `nonascii` flag is required when the content holds any character outside plain ASCII, and is an error when it doesn't.
+A fence that holds as many backticks in a row as its own open line, or more, is an error at its open line. That is what a deleted or mistyped close line looks like, so the fence can't quietly take in the text after it.
+
+The `nonascii` flag is required when the content holds any character outside printable ASCII (U+0020 to U+007E), and is an error when it doesn't. A tab counts as outside. The flag is about the content only: the open line itself follows the rules for prose.
 
 | Kind | Attributes | Where |
 |---|---|---|
-| `cmd` | `lang` (`bash` or `python`) | Anywhere a block may go, and in notes and steps |
+| `cmd` | `lang` (`bash` or `python`) | `## Teach`, `## Steps`, and inside notes and steps |
 | `file` | `id`, `path`, `lang`, and optional `repo`, `label`, `append` | `## Reference files` only |
 | `layout` | `title` | `## Teach` |
 | `flow` | optional `title` | `## Teach` and page bodies |
@@ -257,13 +261,15 @@ Step and criterion ids come from position, and a student's saved progress is a l
 
 ## Hidden characters
 
-Prose, header values and inline code may not hold a control character, a format character such as a zero-width space, a line or paragraph separator, a private-use or unassigned code point, or any space other than the plain one. A fence may, with the `nonascii` flag.
+Prose, header values and inline code may not hold a control character, a format character such as a zero-width space, a line or paragraph separator, a private-use or unassigned code point, or any space other than the plain one. A fence's content may, with the `nonascii` flag. The values on a fence's opening line, such as a `title`, a `path` or a `label`, may not.
 
 Visible characters outside ASCII, such as `·`, `★` and `ñ`, are fine anywhere.
 
 ## What the build checks
 
 `loadCourse()` runs 4 passes and stops after the first that finds a fault. Each pass reports every fault it finds.
+
+A fault names its line wherever the fault sits on one. A few faults belong to the file as a whole and come with no line: a missing key or section, an `order` or a name that doesn't fit (V2), a stage or lesson id used twice (V3), a stage the map never lists (V23), a wrong count (V28) and the version (V30).
 
 | Pass | Rules | Checks |
 |---|---|---|

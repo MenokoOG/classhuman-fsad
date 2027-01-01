@@ -37,7 +37,11 @@ A link target is `https://...`, `lesson:<id>`, `file:<id>` or `page:<id>` with a
 
 ### Fences keep bytes
 
-Text between a fence's open and close lines is kept as it is and never parsed. A fence that holds any character outside plain ASCII must carry the `nonascii` flag, and one that doesn't must not. A no-break space or a look-alike hyphen in code is then visible in review.
+Text between a fence's open and close lines is kept as it is and never parsed. A fence that holds any character outside printable ASCII (U+0020 to U+007E, so a tab counts) must carry the `nonascii` flag, and one that doesn't must not. A no-break space or a look-alike hyphen in code is then visible in review.
+
+A fence is always longer than the longest backtick run inside it. So a fence that holds a run as long as its own is an error at its open line: the close line is missing or mistyped. Without that rule a fence with no close line would run on to the next fence's close line and take the prose between them as code, and the build could still pass.
+
+The open line is not kept as bytes. Its `title`, `path` and `label` values are prose, and the text checks read them like any other line.
 
 ### Ids come from position
 
@@ -48,7 +52,7 @@ A step is `<lesson>-s<n>` and a criterion is `<lesson>-c<n>`, counted from 1. On
 `loadCourse` runs 4 passes and stops after the first one that finds a fault:
 
 1. `validateLayout`: the folder listing. Every path is one the layout allows, and nothing is missing.
-2. `validateText`: the raw lines. No hidden character, tab, trailing space or CR outside a fence, no byte order mark, exactly 1 final newline.
+2. `validateText`: the raw lines. No hidden character, tab, trailing space or CR outside a fence's content, no byte order mark, exactly 1 final newline.
 3. The parsers: the grammar. A parser stops at the first fault in its file. The loader keeps 1 error per file and goes on, so 1 run names every broken file.
 4. `validateCourse`: what needs the whole course. Ids, links, reference files, counts, versions. It reports every fault.
 
@@ -57,6 +61,8 @@ Each fault is a `ContentError` with a file, a line, a field and a detail. Its me
 The `course.md` header states 8 counts: stages, lessons, steps, break-it steps, criteria, reveals, files and "Not tested" lines. The validator compares them with the parsed course, so content can't shrink or grow by accident.
 
 No parser gets a sliced string. Each gets the file's whole line array and a start line, so the line in an error is the file's own line.
+
+The types give a line to every block, and to no run of inline text, finder row or map row. The parsers note those lines in a side table (`source-lines.ts`) that goes by the parsed object, and the validator asks it. So a bad link in a `Fix: ` line, a note, a stage paragraph or a header value, a finder hit and a map row are each named on their own line, and the types stay plain data.
 
 ### Plain Node can load it
 
@@ -73,9 +79,11 @@ No parser gets a sliced string. Each gets the file's whole line array and a star
 
 ## Consequences
 
-- The site has no Markdown library. The parsers, the validator and the loader are about 2,500 lines before tests, and they're ours to keep.
+- The site has no Markdown library. The parsers, the validator and the loader are about 2,600 lines before tests, and they're ours to keep.
 - The format is strict. A second line in a paragraph, a trailing space or a lone `*` fails the build. The message says what to write instead.
 - A new kind of block costs a type, a parser branch, a row in the context table, a component and tests. That is on purpose: the set of things a lesson can hold is short and known.
 - A content author can't add a `style`, a `script`, an `iframe` or an image. The 1.0 course has none.
 - Quiz files have no format yet. A `quizzes` folder fails rule V1 until a later release adds one.
-- Line numbers for a few faults are the file as a whole: a bad link in a header value, a count, a finder hit. The detail names the key or the id.
+- A few faults have no line and name the file as a whole: a missing key or section, an `order` or a file name that doesn't fit (V2), a stage or lesson id used twice (V3), a stage the map never lists (V23), a wrong count (V28) and the version (V30). The detail names the key or the id.
+- The line table is kept by object identity. A copy of the course, such as one made with `structuredClone` or through JSON, loses it, and a fault in copied inline text falls back to its block's first line or to the file. The validator runs on the parsed course itself, so the build is not affected.
+- `src/content/` holds 7 more files than the first design listed, each split out to keep a file to one job: `assemble-course.ts`, `walk-course.ts`, `validate-structure.ts`, `validate-lessons.ts`, `validate-files.ts`, `validate-blocks.ts` and `source-lines.ts`. Every rule is still reached through `validateCourse`.

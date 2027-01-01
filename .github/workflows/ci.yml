@@ -23,7 +23,7 @@ env:
 jobs:
   test:
     runs-on: ubuntu-latest
-    # 65 lesson pages and axe on every page. Timed in plan step 7.3.
+    # 65 lesson pages and axe on every page.
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

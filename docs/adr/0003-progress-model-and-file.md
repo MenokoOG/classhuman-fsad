@@ -37,7 +37,19 @@ The 3 kinds of box are independent. Ticking every step of a lesson doesn't tick 
 
 There are no quiz results. The reveal blocks in the lessons hold no state and save nothing.
 
-The browser keeps this state as JSON under the key `classhuman-fsad:progress:v1`. Every read is treated as untrusted input, because other sites on the same `github.io` origin can write to that key. A stored item over 262,144 characters isn't parsed. What is parsed goes through `validateProgressState`: exactly the 6 keys, at most 2,000 ids in a list, at most 64 characters in an id, every id a lowercase slug. A read that fails any check starts the course fresh in memory and says so on the page. The stored item stays until the student's next change, a reset or an import writes over it.
+The browser keeps this state as JSON under the key `classhuman-fsad:progress:v1`. Every read is treated as untrusted input, because other sites on the same `github.io` origin can write to that key. A stored item over 262,144 characters isn't parsed. What is parsed goes through `validateProgressState`:
+
+- a plain object with exactly the 6 keys
+- `formatVersion` is 1
+- `courseId` is a lowercase slug of at most 64 characters
+- `courseVersion` looks like `1.2.3` and has at most 32 characters
+- each list holds at most 2,000 ids, each a lowercase slug of at most 64 characters, with no repeats
+
+The store then checks that `courseId` is this course. A read that fails any check starts the course fresh in memory and says so on the page. The stored item stays until the student's next change, a reset or an import writes over it.
+
+The store never writes what it couldn't read back. A save goes through the same validator first, and only the 6 fields are written. A state that is valid and still comes to more than 262,144 characters isn't written: it's reported as a failed save and stays in memory. The 1.0 course can't reach that, because every box ticked is about 8,000 characters. A store can't be made for a course id or version that fails these checks.
+
+A failed save keeps the change in memory until the next read of storage. When another tab writes, this tab reads storage again and the last write wins, so the unsaved change and its notice go.
 
 ### The file
 
@@ -88,7 +100,7 @@ The file holds no lesson titles. Outpost 9 writes `- <id>: <title>`, and the tit
 
 ### The checksum
 
-The checksum is SHA-256 over the UTF-8 bytes of the canonical JSON of the parsed state: object keys sorted by code point, no whitespace, each list sorted by code unit. It covers the 6 state fields: `completedLessons`, `courseId`, `courseVersion`, `doneSteps`, `formatVersion` and `metCriteria`. It doesn't cover `appVersion`, `exportedAt` or the note lines.
+The checksum is SHA-256 over the UTF-8 bytes of the canonical JSON of the parsed state: object keys sorted by UTF-16 code unit, no whitespace, each list sorted by code unit. It covers the 6 state fields: `completedLessons`, `courseId`, `courseVersion`, `doneSteps`, `formatVersion` and `metCriteria`. It doesn't cover `appVersion`, `exportedAt` or the note lines. Those 2 header values are still checked by form: `appVersion` like `courseVersion`, and `exportedAt` as a real time in the exact form `toISOString()` writes, so a 99th day or the 31st of February is a `BAD_HEADER`.
 
 The checksum catches damage and casual hand edits. It doesn't prove who wrote the file. There is no signature and no secret. Anyone can compute a valid checksum for any state, so a progress file is a self-report.
 
@@ -119,7 +131,7 @@ Saved progress can name ids from an older or newer content version. Those ids st
 
 ### Code shape
 
-The codec is `src/progress-file/`, 8 files. It makes no browser call. The hash function is passed in, and `src/lib/sha256.ts` supplies the Web Crypto one. Because Web Crypto is asynchronous, `serializeProgress` and `parseProgressFile` return promises. The parser is a hand-written line parser, so no Markdown library ships to the browser.
+The codec is `src/progress-file/`, 8 files. The serializer and the parser make no browser call. The hash function is passed in, and `src/lib/sha256.ts` supplies the Web Crypto one. `example-progress-file.ts` is the 1 file that gets that function itself, at build time. Because Web Crypto is asynchronous, `serializeProgress` and `parseProgressFile` return promises. The parser is a hand-written line parser, so no Markdown library ships to the browser.
 
 `buildExampleProgressFile(index, appVersion)` writes the example on the how-it-works page with `serializeProgress` and reads it back with `parseProgressFile`. The build fails if the example doesn't read back, so the page can't show a file the site would reject.
 

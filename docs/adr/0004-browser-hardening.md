@@ -42,13 +42,17 @@ What the policy does: an injected inline script, an inline event handler, `eval`
 
 What a meta tag can't do: `frame-ancestors`, `report-uri` and `sandbox` are ignored in a meta policy. The site can't forbid being framed, and it can't report violations. The first is accepted because the site has no login and no action worth clickjacking beyond a reset the reader must confirm. The second matches the rule that nothing is sent anywhere.
 
+A meta tag also can't carry a report-only policy. `Content-Security-Policy-Report-Only` exists as a response header only, so a policy change can't be tried in the field first. It is tried in the browser tests before it ships.
+
+Every response header is GitHub's to set, because GitHub Pages serves the files. That includes `Strict-Transport-Security` (HSTS). This repo can't add or change one. So 2 items of ASVS 5.0.0 level 1 are met only in part: v5.0.0-3.2.1 and v5.0.0-3.4.1, which ask for response headers and for HSTS. Outpost 9 is served the same way, and the check of its live site found `strict-transport-security` present. The Pages setting "Enforce HTTPS" is turned on by hand when this site is set up. This is a known limit of hosting on a project site.
+
 ### No inline styles, and a check that can't be fooled by quotes
 
 `style-src 'self'` has no `'unsafe-inline'`, so a `style` attribute or a `<style>` element would be blocked in the browser. The app has none. Stage colors are CSS classes, and bars are drawn with elements and classes. Fonts are self-hosted and code is highlighted at build time, so no other host is needed. ESLint refuses a `style` prop in JSX.
 
 The build checks the finished pages too. Outpost 9's check is the pattern `<style[\s>]|\sstyle="`, and a single-quoted `style='...'` gets past it. Here the script works in 2 steps:
 
-1. It removes every `<script>...</script>` element from its copy of the page. The hashes already cover that text. The page data inside holds lesson code, and lesson code may hold the text `style=`.
+1. It removes every `<script>...</script>` element from its copy of the page. The hashes already cover that text. The page data inside holds lesson code, and lesson code may hold the text `style=`. The hashes and this step read a script element with 1 shared pattern: tag names in any letter case, a quoted attribute value that may hold `>`, and white space in the closing tag. So nothing is left out of the scan that doesn't get a hash or have a `src`.
 2. It fails on `<style[\s>]` or `\sstyle\s*=\s*["']`, in any letter case.
 
 Code samples in the visible HTML can't trip the check, because React and highlight.js escape quotes and angle brackets in text.
@@ -77,7 +81,7 @@ The worker is Outpost 9's with 2 lines changed: the cache name and the first com
 5. The worker is registered with the scope `/classhuman-fsad/` and ignores any request whose path is outside it.
 6. Every value read from storage is validated as untrusted input (ADR 0003), because another site on the origin can write under this site's keys.
 
-ESLint forbids `localStorage.clear`, `caches.keys` and `caches.delete` everywhere, and a source scan looks for the same 3 as text. `e2e/storage-isolation.spec.ts` seeds another site's keys and caches, uses this site, and checks that the seeded data holds the same bytes afterwards.
+ESLint forbids `localStorage.clear`, `caches.keys` and `caches.delete` in every linted file, both as the bare name and behind `window`, `self` or `globalThis`. `tests/unit/lint/restricted-syntax.test.ts` runs the config over each form. A computed name such as `self["caches"]` gets past a syntax rule, so a source scan looks for the same 3 as text. `e2e/storage-isolation.spec.ts` seeds another site's keys and caches, uses this site, and checks that the seeded data holds the same bytes afterwards.
 
 Full isolation needs a custom domain. The owner chose the project site address for Outpost 9, and this site follows it.
 

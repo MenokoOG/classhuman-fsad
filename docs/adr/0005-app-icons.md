@@ -10,7 +10,7 @@ Accepted
 
 Chromium browsers offer to install a site as an app only when its manifest names icons, at least 1 of 192 pixels and 1 of 512. Without a favicon, browser tabs show a blank icon.
 
-The course page this site is built from has no logo and no favicon, so any icon is new art. Outpost 9, the site this one follows, solved the same problem with 1 character in its heading font (its ADR 0004). The owner hasn't ruled on this site's icon. The builder chose it (decision D18), and the owner can reverse it.
+The course page this site is built from has no logo and no favicon, so any icon is new art. Outpost 9, the site this one follows, solved the same problem with 1 character in its heading font (its ADR 0004). The owner hasn't ruled on this site's icon. The builder chose it, and the owner can reverse it.
 
 ## Decision
 

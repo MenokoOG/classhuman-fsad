@@ -2,7 +2,9 @@ import coreWebVitals from "eslint-config-next/core-web-vitals";
 import typescript from "eslint-config-next/typescript";
 
 // One entry on purpose. In flat config a later entry for the same rule replaces
-// an earlier one for the files both match, so these 5 selectors stay together.
+// an earlier one for the files both match, so these 6 selectors stay together.
+// The storage and cache rules each come twice: the bare name, and the name
+// behind window, self or globalThis.
 const restrictedSyntax = [
   "error",
   {
@@ -23,6 +25,10 @@ const restrictedSyntax = [
   },
   {
     selector: "MemberExpression[object.name='caches'][property.name=/^(keys|delete)$/]",
+    message: "Other sites share this origin's caches. Open this site's one cache by name.",
+  },
+  {
+    selector: "MemberExpression[object.property.name='caches'][property.name=/^(keys|delete)$/]",
     message: "Other sites share this origin's caches. Open this site's one cache by name.",
   },
 ];
