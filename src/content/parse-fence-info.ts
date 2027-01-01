@@ -75,7 +75,7 @@ export function expectInfoKeys(file: string, line: number, info: FenceInfo, rule
  * Read the fence that opens on file line `at`, with its info parsed. The code
  * is kept byte for byte.
  *
- * @throws ContentError when the fence is unclosed or empty, or when its `nonascii` flag doesn't match its code.
+ * @throws ContentError when the fence is unclosed or empty, when it holds a backtick run as long as its own, or when its `nonascii` flag doesn't match its code.
  */
 export function parseFence(file: string, lines: readonly string[], at: number): Fence {
   const raw = readFence(file, lines, at);
@@ -83,10 +83,10 @@ export function parseFence(file: string, lines: readonly string[], at: number): 
   if (raw.code === "") throw new ContentError(file, at, info.kind, "a fence can't be empty");
   const needsFlag = NON_ASCII.test(raw.code);
   if (needsFlag && !info.flags.has("nonascii")) {
-    throw new ContentError(file, at, info.kind, "the code holds a character outside plain ASCII; add the nonascii flag");
+    throw new ContentError(file, at, info.kind, "the code holds a character outside printable ASCII (U+0020 to U+007E; a tab counts); add the nonascii flag");
   }
   if (!needsFlag && info.flags.has("nonascii")) {
-    throw new ContentError(file, at, info.kind, "the code is plain ASCII; remove the nonascii flag");
+    throw new ContentError(file, at, info.kind, "the code is all printable ASCII (U+0020 to U+007E); remove the nonascii flag");
   }
   return { ...info, line: at, end: raw.end, code: raw.code };
 }

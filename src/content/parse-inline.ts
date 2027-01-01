@@ -1,4 +1,5 @@
 import { ContentError } from "./content-errors.ts";
+import { rememberLine } from "./source-lines.ts";
 import type { Inline, InlineLeaf, InlineText, LinkTarget, PageId } from "./types.ts";
 
 const PUNCT = new Set("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~");
@@ -17,7 +18,7 @@ export function isPageId(value: string): value is PageId {
   return PAGE_IDS.includes(value);
 }
 
-/** Read a link target (spec 2.5), or `null` when it has none of the 4 forms. */
+/** Read a link target, or `null` when it has none of the 4 forms. */
 export function parseLinkTarget(target: string): LinkTarget | null {
   if (HTTPS.test(target)) return { kind: "https", url: target };
   const lesson = LESSON.exec(target);
@@ -37,9 +38,10 @@ function push<T extends Inline>(list: (T | InlineLeaf)[], node: T | InlineLeaf):
 }
 
 /**
- * Parse one line of prose into an inline tree (spec 2.5): text, `\` escapes,
- * code spans, `**strong**`, `*em*` and `[links](target)`. Nothing nests, and a
- * lone `*`, backtick, `[`, `]` or `\` is an error.
+ * Parse one line of prose into an inline tree: text, `\` escapes, code
+ * spans, `**strong**`, `*em*` and `[links](target)`. Nothing nests, and a
+ * lone `*`, backtick, `[`, `]` or `\` is an error. The line is remembered for
+ * the tree it returns, so a later fault in it can name the line.
  *
  * @throws ContentError naming the file line and `field`.
  */
@@ -109,5 +111,5 @@ export function parseInline(file: string, line: number, field: string, text: str
       position = read.next;
     }
   }
-  return result;
+  return rememberLine(result, line);
 }

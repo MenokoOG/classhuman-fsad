@@ -242,7 +242,17 @@ describe("parseBlocks, the context table", () => {
 
   it("takes exactly 1 paragraph in a stage section", () => {
     expect(blocks("\nOne paragraph.\n\n", "stage", null)).toHaveLength(1);
-    expect(contentError(() => blocks("One.\n\nTwo.\n", "stage", null))).toMatchObject({ line: 1, field: "paragraph" });
     expect(contentError(() => blocks("\n", "stage", null)).detail).toBe("a stage section is exactly 1 paragraph");
+  });
+
+  it("reports a second paragraph in a stage section on its own line", () => {
+    const lines = linesOf("## Blurb\n\nOne.\n\n\nTwo.\n\nThree.\n");
+    expect(contentError(() => parseBlocks(FILE, lines, 2, lines.length, { section: "stage", lessonId: null }))).toMatchObject({ line: 6, field: "paragraph" });
+  });
+
+  it("reports an empty stage section on its marker line, the line before the section", () => {
+    const lines = linesOf("## Blurb\n\nOne.\n\n## Show your lead\n");
+    expect(contentError(() => parseBlocks(FILE, lines, 6, 5, { section: "stage", lessonId: null }))).toMatchObject({ line: 5, field: "paragraph" });
+    expect(contentError(() => parseBlocks(FILE, lines, 2, 1, { section: "stage", lessonId: null }))).toMatchObject({ line: 1, field: "paragraph" });
   });
 });

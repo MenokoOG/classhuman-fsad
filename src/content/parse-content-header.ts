@@ -11,7 +11,7 @@ export interface ContentHeader {
   readonly bodyLine: number;
 }
 
-/** The checked value types of spec 2.3. `text` is anything. */
+/** The checked value types a header value can have. `text` is anything. */
 export type HeaderType = "text" | "slug" | "int" | "semver";
 
 const EDGE = "---";

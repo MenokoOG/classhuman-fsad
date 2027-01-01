@@ -26,6 +26,13 @@ describe("splitSections", () => {
     expect(sections.get("Teach")).toEqual({ from: 2, to: 7 });
   });
 
+  it("reports a broken fence at its opening line, before it looks for a section the fence hid", () => {
+    const missing = contentError(() => split('## Teach\n\n```cmd lang="bash"\nls\n\nText.\n\n## Steps\n\n```cmd lang="bash"\npwd\n```\n'));
+    expect(missing).toMatchObject({ file: FILE, line: 3, field: "fence" });
+    expect(missing.detail).toContain("on line 10");
+    expect(contentError(() => split("## Teach\n\n```flow\na\n\n## Steps\n"))).toMatchObject({ line: 3, field: "fence" });
+  });
+
   it("splits the 12-line-header fixture in file lines", () => {
     const source = readFixture("twelve-line-header.md");
     expect([...splitSections(source.file, source.lines, 13, LESSON, FILES)]).toEqual([["Teach", { from: 15, to: 19 }], ["Steps", { from: 21, to: 28 }]]);

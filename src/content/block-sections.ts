@@ -1,11 +1,11 @@
 import { ContentError } from "./content-errors.ts";
-import { fenceLineSet } from "./source-file.ts";
+import { expectFences, fenceLineSet } from "./source-file.ts";
 import type { Block, BlockSection } from "./types.ts";
 
 /** File lines `from` to `to`, both 1-based and both included. Empty when `to` is `from - 1`. */
 export interface LineRange { readonly from: number; readonly to: number }
 
-/** A block kind as the context table of spec 2.7 names it: a diagram is a layout or a flow. */
+/** A block kind as the table of where each block may go names it: a diagram is a layout or a flow. */
 export type PlacedKind = Exclude<Block["kind"], "diagram"> | "layout" | "flow";
 
 const MARKER = "## ";
@@ -32,7 +32,7 @@ export function isAllowedIn(section: BlockSection, kind: PlacedKind): boolean {
  * code, not a marker.
  *
  * @returns each section found, with the lines between its marker and the next.
- * @throws ContentError naming the unknown, repeated, misplaced or missing section.
+ * @throws ContentError naming the unknown, repeated, misplaced or missing section, or a broken fence at its opening line.
  */
 export function splitSections<Name extends string>(
   file: string,
@@ -42,6 +42,7 @@ export function splitSections<Name extends string>(
   optional: readonly Name[] = [],
 ): ReadonlyMap<Name, LineRange> {
   const names: readonly Name[] = [...required, ...optional];
+  expectFences(file, lines);
   const fenced = fenceLineSet(lines);
   const starts: { readonly name: Name; readonly line: number }[] = [];
   let position = -1;

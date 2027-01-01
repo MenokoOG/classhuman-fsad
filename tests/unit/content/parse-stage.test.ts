@@ -60,8 +60,9 @@ describe("parseStage", () => {
     [["", "## Blurb", "", "One.", "", "## Blurb", "", "Again."], 16, "Blurb", "a section written twice"],
     [["", "## Blurb", "", "One.", "", "## Extra", "", "No."], 16, "section", "an unknown section"],
     [["", "Loose text.", "", ...BODY], 12, "section", "text before the first section"],
-    [["", "## Blurb", "", "One.", "", "Two.", ...BODY.slice(4)], 13, "paragraph", "2 paragraphs in a section"],
-    [["", "## Blurb", "", "## After this you can", "", "Two.", "", "## Show your lead", "", "Three."], 13, "paragraph", "an empty section"],
+    [["", "## Blurb", "", "One.", "", "Two.", ...BODY.slice(4)], 16, "paragraph", "2 paragraphs in a section, named on the second one"],
+    [["", "## Blurb", "", "## After this you can", "", "Two.", "", "## Show your lead", "", "Three."], 12, "paragraph", "an empty section, named on its marker"],
+    [["", "## Blurb", "", "One.", "", "## After this you can", "", "Two.", "", "## Show your lead"], 20, "paragraph", "an empty last section, named on a line the file has"],
     [["", "## Blurb", "", "- One.", ...BODY.slice(4)], 14, "list", "a list in a section"],
     [["", "## Blurb", "", "A lone * star.", ...BODY.slice(4)], 14, "paragraph", "bad inline text"],
   ])("rejects the body %j at line %i, field %s (%s)", (body, line, field) => {

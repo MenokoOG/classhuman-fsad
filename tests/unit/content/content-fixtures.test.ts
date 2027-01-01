@@ -44,7 +44,7 @@ describe("the 12-line-header fixture", () => {
   });
 });
 
-describe("the worked example of spec 2.11 (lesson t0)", () => {
+describe("the worked example (lesson t0)", () => {
   const source = readFixture("lesson-t0.md");
   const lesson = readLesson(source);
 

@@ -73,7 +73,7 @@ function container(file: string, lines: readonly string[], at: number, context: 
   return { item, end: read.end };
 }
 
-/** Read the block that starts on line `at`, by the opener order of spec 2.4. */
+/** Read the block that starts on line `at`. The first opener that matches wins, in the order written here. */
 function blockAt(file: string, lines: readonly string[], at: number, to: number, context: BlockContext): Parsed {
   const text = lines[at - 1] as string;
   const inline = (field: string, skip: number) => parseInline(file, at, field, text.slice(skip));
@@ -120,7 +120,7 @@ function parseItems(file: string, lines: readonly string[], from: number, to: nu
 
 /**
  * Parse file lines `from` to `to` (1-based, both included) into blocks, and
- * check each against the context table of spec 2.7. `lines` is the whole
+ * check each against the table of where each block may go. `lines` is the whole
  * file, so every error carries the file's own line number.
  *
  * @throws ContentError on the first fault.
@@ -131,6 +131,9 @@ export function parseBlocks(file: string, lines: readonly string[], from: number
     if (item.kind === "step-line") throw new ContentError(file, item.line, "steps", `a "${item.key}: " line belongs inside :::steps`);
     blocks.push(item);
   }
-  if (context.section === "stage" && blocks.length !== 1) throw new ContentError(file, from, "paragraph", "a stage section is exactly 1 paragraph");
+  if (context.section === "stage" && blocks.length !== 1) {
+    // A second paragraph is named on its own line. An empty section is named on the line before it, its `## ` marker.
+    throw new ContentError(file, blocks[1]?.line ?? from - 1, "paragraph", "a stage section is exactly 1 paragraph");
+  }
   return blocks;
 }

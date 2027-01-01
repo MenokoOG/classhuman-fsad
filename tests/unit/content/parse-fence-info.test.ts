@@ -79,8 +79,16 @@ describe("parseFence", () => {
     },
   );
 
-  it("forbids the nonascii flag on plain ASCII", () => {
-    expect(contentError(() => fence("```flow nonascii\n~ plain !\n\n```\n"))).toMatchObject({ line: 1, field: "flow" });
+  it("forbids the nonascii flag on printable ASCII", () => {
+    expect(contentError(() => fence("```flow nonascii\n~ plain !\n\n```\n"))).toMatchObject({ line: 1, field: "flow", detail: "the code is all printable ASCII (U+0020 to U+007E); remove the nonascii flag" });
+  });
+
+  it.each([["a tab", "a\tb"], ["U+007F", "a\u007fb"], ["a letter past ASCII", "ma\u00f1ana"]])("says what the nonascii flag is about when the code holds %s", (_name, code) => {
+    expect(contentError(() => fence(`\`\`\`flow\n${code}\n\`\`\`\n`)).detail).toBe("the code holds a character outside printable ASCII (U+0020 to U+007E; a tab counts); add the nonascii flag");
+  });
+
+  it("refuses a fence that holds a backtick run as long as its own", () => {
+    expect(contentError(() => fence('```cmd lang="bash"\nls\n\nText.\n\n```flow\na\n```\n'))).toMatchObject({ line: 1, field: "fence" });
   });
 
   it("reports an unclosed fence at its opening line", () => {
