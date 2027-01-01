@@ -13,6 +13,8 @@ const TYPESCRIPT_REPO = "rookery-ts";
 const FILE_TEST = /^uv run pytest (tests\/[A-Za-z0-9_./-]+\.py) -q$/;
 /** Which repo an action needs the lesson to be standing in. */
 const NEEDS_REPO = { "uv-add": PYTHON_REPO, "uv-sync": PYTHON_REPO, "npm-install": TYPESCRIPT_REPO, copy: TYPESCRIPT_REPO };
+/** A `cd` target that only goes down, by 1 or more named folders. */
+const DOWN = /^[A-Za-z0-9_][A-Za-z0-9._-]*(?:\/[A-Za-z0-9_][A-Za-z0-9._-]*)*\/?$/;
 
 /**
  * @typedef {{ lessonId: string, stepId: string }} Where
@@ -44,6 +46,34 @@ function testFileOf(step, where) {
   return found[0];
 }
 
+/** How many folders a `cd` goes down, or null when that can't be counted from the text. */
+function depthOf(target) {
+  return DOWN.test(target) ? target.split("/").filter(Boolean).length : null;
+}
+
+/**
+ * Follow a `cd` the rebuild doesn't act on, and say why its line is skipped.
+ * A span keeps its depth, so it ends only when the lesson is back where it
+ * began. When the depth can't be counted, the span lasts to the step's end.
+ */
+function walkSpan(state, matched) {
+  const { span } = state;
+  if (matched.kind === "cd-other") {
+    const down = depthOf(matched.target);
+    if (span === null) state.span = { target: matched.target, depth: down };
+    else span.depth = span.depth === null || down === null ? null : span.depth + down;
+    return "a folder the rebuild doesn't follow";
+  }
+  if (span === null) {
+    state.span = { target: "..", depth: null };
+    return "a folder the rebuild doesn't follow";
+  }
+  if (span.depth !== null) span.depth -= 1;
+  if (span.depth !== 0) return `still inside cd ${span.target}`;
+  state.span = null;
+  return `the end of cd ${span.target}`;
+}
+
 /** Read one bash fence of a step into actions. `state` carries the current repo and the folder a `cd` walked into. */
 function planFence(code, where, state, actions) {
   for (const part of readParts(code)) {
@@ -53,7 +83,7 @@ function planFence(code, where, state, actions) {
       continue;
     }
     if (state.span !== null && part.words[0]?.text !== "cd") {
-      skip(`inside cd ${state.span}`);
+      skip(`inside cd ${state.span.target}`);
       continue;
     }
     let matched;
@@ -63,13 +93,8 @@ function planFence(code, where, state, actions) {
       throw located(cause, where, part.text);
     }
     if (matched.kind === "skip") skip(matched.reason);
-    else if (matched.kind === "cd-other") {
-      state.span = matched.target;
-      skip("a folder the rebuild doesn't follow");
-    } else if (matched.kind === "cd-up") {
-      skip(state.span === null ? "a folder the rebuild doesn't follow" : `the end of cd ${state.span}`);
-      state.span = state.span === null ? ".." : null;
-    } else {
+    else if (matched.kind === "cd-other" || matched.kind === "cd-up") skip(walkSpan(state, matched));
+    else {
       if (matched.kind === "cd-repo") Object.assign(state, { repo: matched.repo, span: null });
       const needs = NEEDS_REPO[matched.kind];
       if (needs && needs !== state.repo) throw located(`this command needs the current repo to be ${needs}, and it is ${state.repo}`, where, part.text);

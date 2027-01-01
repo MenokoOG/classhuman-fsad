@@ -64,6 +64,65 @@ describe("readParts", () => {
   });
 });
 
+describe("text a shell would never run", () => {
+  it("leaves a comment out of the words, and keeps it in the text for the log", () => {
+    const [first, second] = reader.readParts("# later && uv add evil-package\nuv sync # once");
+    expect(first).toEqual({ kind: "part", text: "# later && uv add evil-package", words: [] });
+    expect(second).toMatchObject({ kind: "part", text: "uv sync # once" });
+    expect(second?.kind === "part" ? second.words.map((word) => word.text) : []).toEqual(["uv", "sync"]);
+  });
+
+  it("doesn't take a # inside a word or inside quotes for a comment", () => {
+    expect(words('echo a#b "c # d" \'e # f\'').map((word) => word.text)).toEqual(["echo", "a#b", "c # d", "e # f"]);
+  });
+
+  it("doesn't let a quote inside a comment open a span", () => {
+    expect(texts('# don\'t "forget\nuv add needed\n# the "end')).toEqual(['part: # don\'t "forget', "part: uv add needed", 'part: # the "end']);
+  });
+
+  it("reads the body of a here-document as 1 span, through the line that ends it", () => {
+    expect(reader.readParts("cat > notes.txt <<EOF\nuv add evil-package\nEOF\nuv sync")).toEqual([
+      { kind: "quoted", text: "cat > notes.txt <<EOF", lines: 3 },
+      expect.objectContaining({ kind: "part", text: "uv sync" }),
+    ]);
+  });
+
+  it.each([["<<'EOF'", "EOF"], ['<<"EOF"', "EOF"], ["<<-EOF", "\tEOF"], ["<< END_OF_FILE", "END_OF_FILE"], ["<<\\EOF", "EOF"]])("reads the here-document opener %s", (opener, closer) => {
+    expect(reader.readParts(`cat ${opener}\nuv add evil-package\n${closer}\nuv sync`).map((part) => part.kind)).toEqual(["quoted", "part"]);
+  });
+
+  it("takes a here-document that never ends, or whose end word it can't read, through the end of the fence", () => {
+    expect(reader.readParts("cat <<EOF\nuv add evil-package\nuv sync")).toEqual([{ kind: "quoted", text: "cat <<EOF", lines: 3 }]);
+    expect(reader.readParts("cat <<$(word)\nuv add evil-package\n$(word)\nuv sync")).toEqual([{ kind: "quoted", text: "cat <<$(word)", lines: 4 }]);
+  });
+
+  it("doesn't read <<< or a quoted << as a here-document", () => {
+    expect(texts('grep x <<< "text"\nuv sync')).toEqual(['part: grep x <<< "text"', "part: uv sync"]);
+    expect(texts('echo "a << b"\nuv sync')).toEqual(['part: echo "a << b"', "part: uv sync"]);
+  });
+
+  it("reads a single-quoted command over several lines as 1 span", () => {
+    expect(reader.readParts("python -c '\nimport os\nuv add evil-package\n'\nuv sync")).toEqual([
+      { kind: "quoted", text: "python -c '", lines: 4 },
+      expect.objectContaining({ kind: "part", text: "uv sync" }),
+    ]);
+  });
+
+  it("keeps && and a double quote inside single quotes in their word", () => {
+    expect(texts("echo 'a && uv add evil-package && b' && uv sync")).toEqual(["part: echo 'a && uv add evil-package && b'", "part: uv sync"]);
+    expect(texts("echo 'say \"hi' && uv sync\nuv add x")).toEqual(["part: echo 'say \"hi'", "part: uv sync", "part: uv add x"]);
+    expect(words("echo 'a $b `c` \\d'")[1]).toEqual({ text: "a $b `c` \\d", raw: "'a $b `c` \\d'", quoted: "all", hit: false });
+  });
+
+  it("keeps a single quote inside double quotes as plain text", () => {
+    expect(texts('git commit -m "don\'t" && uv sync')).toEqual(['part: git commit -m "don\'t"', "part: uv sync"]);
+  });
+
+  it("ends a span only where the quote that opened it closes", () => {
+    expect(reader.readParts('python -c "\nprint(\'it\\\'s\')\nx = \'a\'\n" && uv add inside\nuv sync').map((part) => `${part.kind} ${part.kind === "quoted" ? part.lines : part.text}`)).toEqual(["quoted 4", "part uv sync"]);
+  });
+});
+
 describe("the words of a part", () => {
   it("removes double quotes and says how much of the word they held", () => {
     expect(words('git commit -m "Setup: strict mypy"').map((word) => [word.text, word.quoted])).toEqual([["git", "none"], ["commit", "none"], ["-m", "none"], ["Setup: strict mypy", "all"]]);

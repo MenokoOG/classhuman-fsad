@@ -162,6 +162,23 @@ describe("offline controller", () => {
     expect(onError).toHaveBeenCalledWith("REGISTER_FAILED");
   });
 
+  it("says offline use isn't there, and throws nothing, where register() hands back no registration", async () => {
+    // A browser that blocks service workers, as the browser tests' default setting does, resolves with nothing.
+    const container = new FakeContainer();
+    const registered = Promise.resolve(undefined as unknown as ServiceWorkerRegistration);
+    const then = vi.spyOn(registered, "then");
+    container.register = () => registered as unknown as ReturnType<FakeContainer["register"]>;
+    const { controller, onError } = setup(container);
+    const listener = vi.fn();
+    controller.subscribe(listener);
+    controller.start();
+    await expect(then.mock.results[0]?.value).resolves.toBeUndefined();
+    expect(controller.snapshot()).toEqual({ status: "unsupported", updateReady: false });
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(onError).not.toHaveBeenCalled();
+    controller.applyUpdate();
+  });
+
   it("reports a first install that fails, and ignores a failed update while an older version still works", async () => {
     const first = setup();
     const worker = new FakeWorker("installing");

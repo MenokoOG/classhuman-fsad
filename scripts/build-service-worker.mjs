@@ -27,8 +27,15 @@ async function listFiles(directory) {
   return found;
 }
 
+/** The characters that would end a path, or change what it means, if the URL parser read them as written. */
+const PATH_BREAKERS = /[%?#\\]/g;
+
 /**
  * The URL path the browser asks for to get a file of the build. A folder's index.html answers the folder path.
+ *
+ * The worker looks a request up by the path the browser sent. So the path here is written the
+ * way a browser writes it: the URL parser does the encoding, and a character the parser leaves
+ * alone, such as the "$" in the name of a lesson's data file, stays as it is.
  *
  * @param {string} root The build folder.
  * @param {string} file A file inside it.
@@ -37,7 +44,8 @@ async function listFiles(directory) {
 export function urlPathFor(root, file) {
   const parts = relative(root, file).split(sep);
   if (parts.at(-1) === "index.html") parts[parts.length - 1] = "";
-  return new URL(parts.map(encodeURIComponent).join("/"), `http://localhost${SCOPE}`).pathname;
+  // The leading "./" keeps a name with a colon from being read as a scheme.
+  return new URL(`./${parts.map((part) => part.replace(PATH_BREAKERS, encodeURIComponent)).join("/")}`, `http://localhost${SCOPE}`).pathname;
 }
 
 /**

@@ -54,7 +54,7 @@ class FakeCache {
 }
 
 /** Run the worker in a bare context with fake browser objects, and hand back what it touched. */
-function startWorker(fetchImpl: (request: FakeRequest) => Promise<FakeResponse>) {
+function startWorker(fetchImpl: (request: FakeRequest) => Promise<FakeResponse>, precache: Array<[string, string]> = PRECACHE) {
   const listeners = new Map<string, Listener>();
   const opened: string[] = [];
   const cache = new FakeCache();
@@ -107,7 +107,7 @@ function startWorker(fetchImpl: (request: FakeRequest) => Promise<FakeResponse>)
       addEventListener: (type: string, listener: Listener) => listeners.set(type, listener),
     },
   });
-  const worker = TEMPLATE.replace('"__VERSION__"', '"test"').replace('"__SCOPE__"', JSON.stringify(SCOPE)).replace("__PRECACHE__", JSON.stringify(PRECACHE));
+  const worker = TEMPLATE.replace('"__VERSION__"', '"test"').replace('"__SCOPE__"', JSON.stringify(SCOPE)).replace("__PRECACHE__", () => JSON.stringify(precache));
   runInContext(worker, context);
 
   /** Fire an install or activate event and wait for the work it hands to waitUntil. */
@@ -209,6 +209,19 @@ describe("fetch", () => {
   it("answers a listed path from the stored copy, with no network", async () => {
     const worker = await ready(offline);
     await expect(worker.request(`${SCOPE}lessons/m1/`, { mode: "navigate" })).resolves.toMatchObject({ body: `fresh ${SCOPE}lessons/m1/` });
+    expect(worker.fetched).toEqual([]);
+  });
+
+  it("answers a lesson's data file, whose name holds a dollar sign, from the stored copy", async () => {
+    const data = `${SCOPE}lessons/m1/__next.lessons.$d$lessonId.__PAGE__.txt`;
+    const listed: Array<[string, string]> = [...PRECACHE, [data, "h-data"]];
+    const installer = startWorker(online, listed);
+    await installer.lifecycle("install");
+    const worker = startWorker(offline, listed);
+    for (const [key, value] of installer.cache.entries) worker.cache.entries.set(key, value);
+    // The path as a browser sends it: the dollar signs aren't escaped.
+    expect(new URL(data, ORIGIN).pathname).toBe(data);
+    await expect(worker.request(`${data}?_rsc=abc`)).resolves.toMatchObject({ body: `fresh ${data}` });
     expect(worker.fetched).toEqual([]);
   });
 

@@ -42,6 +42,9 @@ export function ProgressImport() {
     if (step.kind === "rejected" || step.kind === "confirm") panel.current?.focus();
   }, [step]);
 
+  // "Restored" is about the state the file left. Once progress changes again, the line goes.
+  useEffect(() => store.subscribe(() => setStep((now) => (now.kind === "done" ? { kind: "idle" } : now))), [store]);
+
   const reject = (fileName: string, error: ProgressFileError): void => {
     logBoundaryError("progress-file", error.code);
     setStep({ kind: "rejected", fileName, error });

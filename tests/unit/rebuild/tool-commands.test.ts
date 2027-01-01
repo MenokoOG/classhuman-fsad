@@ -25,9 +25,9 @@ describe("toolCommands", () => {
       ["uv sync --locked", python, 300_000],
       ["uv add anthropic[bedrock]>=2.19,<3", python, 300_000],
       ["uv add --dev pyyaml types-PyYAML", python, 300_000],
-      ["npm install zod@^4", typescript, 300_000],
-      ["npm install -D typescript@^7 @types/node@24", typescript, 300_000],
-      ["npm ci", typescript, 300_000],
+      ["npm install --ignore-scripts zod@^4", typescript, 300_000],
+      ["npm install --ignore-scripts -D typescript@^7 @types/node@24", typescript, 300_000],
+      ["npm ci --ignore-scripts", typescript, 300_000],
       ["uv run pytest -q", python, 480_000],
       ["uv run pytest tests/test_l1_fit.py -q", python, 480_000],
       ["npm run check", typescript, 180_000],
@@ -35,6 +35,15 @@ describe("toolCommands", () => {
     ]);
     expect(calls.every((call) => call.env === TOOLS.env)).toBe(true);
     expect(calls.map((call) => call.file)).toEqual([...Array<string>(4).fill(TOOLS.uv), ...Array<string>(3).fill(TOOLS.npm), TOOLS.uv, TOOLS.uv, TOOLS.npm, TOOLS.npm]);
+  });
+
+  it("never lets a lesson package run a script of its own while it installs", async () => {
+    const { commands, calls, logged } = fakeCommands(tempWorkspace());
+    await commands.npmInstall(false, ["zod@^4"]);
+    await commands.npmInstall(true, ["vitest@^5"]);
+    await commands.npmCi();
+    expect(calls.map((call) => call.args)).toEqual([["install", "--ignore-scripts", "zod@^4"], ["install", "--ignore-scripts", "-D", "vitest@^5"], ["ci", "--ignore-scripts"]]);
+    expect(logged).toEqual(["ran    npm install --ignore-scripts zod@^4 (exit 0, 1.5 s)", "ran    npm install --ignore-scripts -D vitest@^5 (exit 0, 1.5 s)", "ran    npm ci --ignore-scripts (exit 0, 1.5 s)"]);
   });
 
   it("compiles Bicep with the pinned binary, 1 minute and the 1 extra setting it needs", async () => {
@@ -81,7 +90,7 @@ describe("toolCommands", () => {
   it("stops the run with exit code 2 when any program passes its time limit, a test run included", async () => {
     const { commands } = fakeCommands(tempWorkspace(), () => killed);
     await expect(commands.pytest("tests/test_a.py")).rejects.toMatchObject({ exitCode: 2, message: '"uv run pytest tests/test_a.py -q" passed its time limit of 480 s and was killed' });
-    await expect(commands.npmCi()).rejects.toMatchObject({ exitCode: 2, message: '"npm ci" passed its time limit of 300 s and was killed' });
+    await expect(commands.npmCi()).rejects.toMatchObject({ exitCode: 2, message: '"npm ci --ignore-scripts" passed its time limit of 300 s and was killed' });
   });
 
   it("says why when a program never started", async () => {

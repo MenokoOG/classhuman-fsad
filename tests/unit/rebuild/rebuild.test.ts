@@ -74,10 +74,10 @@ async function run(argv: readonly string[], more: Overrides & { answer?: typeof 
 function rootWithLocks(): string {
   const root = tempFolder();
   const files: Record<string, string> = {
-    "rookery/pyproject.toml": '[project]\ndependencies = ["httpx>=0.28", "pymongo>=4"]\n\n[dependency-groups]\ndev = ["pytest>=8.3"]\n',
-    "rookery/uv.lock": "locked\n",
+    "rookery/pyproject.toml": '[project]\nname = "rookery"\ndependencies = ["httpx>=0.28", "pymongo>=4"]\n\n[dependency-groups]\ndev = ["pytest>=8.3"]\n',
+    "rookery/uv.lock": "version = 1\n",
     "rookery-ts/package.json": JSON.stringify({ ...MANIFEST, dependencies: { zod: "^4.0.0" } }),
-    "rookery-ts/package-lock.json": "{}\n",
+    "rookery-ts/package-lock.json": '{"lockfileVersion":3,"packages":{"":{}}}\n',
   };
   for (const [name, text] of Object.entries(files)) {
     mkdirSync(join(root, "rebuild/locks", name, ".."), { recursive: true });
@@ -103,6 +103,8 @@ describe("parseArgs", () => {
     [["--mode"], /--mode takes one of/],
     [["--repo", "rust"], /--repo takes one of: all, python, typescript/],
     [["--verbose"], /unknown argument: --verbose/],
+    [["toString"], /unknown argument: toString/],
+    [["__proto__"], /unknown argument: __proto__/],
     [["lessons"], /unknown argument: lessons/],
     [["--mode", "lessons", "--fresh"], /--fresh goes with --mode finished/],
     [["--write-locks"], /--write-locks goes with --mode lessons --repo all/],
@@ -118,7 +120,7 @@ describe("main", () => {
     const { code, out, err, calls } = await run(["--mode", "lessons"]);
     expect(code).toBe(0);
     expect(err).toEqual([]);
-    expect(calls.map(shown)).toEqual(["uv sync", "uv add pymongo", "uv run pytest -q", "npm install zod@^4", "npm test"]);
+    expect(calls.map(shown)).toEqual(["uv sync", "uv add pymongo", "uv run pytest -q", "npm install --ignore-scripts zod@^4", "npm test"]);
     expect(out[0]).toBe("rebuild: mode lessons, repo all");
     expect(out).toContain("rebuild: tools node 24.0.0, uv 1.2.3, python 3.13.99, bicep 0.9.1, npm 11.0.0");
     expect(out).toContain("skip   [setup setup-s1] git init (not on the allowlist)");
@@ -138,7 +140,7 @@ describe("main", () => {
   it("runs the finished tree from the committed locks by default", async () => {
     const { code, calls, out } = await run([], { root: rootWithLocks() });
     expect(code).toBe(0);
-    expect(calls.map(shown)).toEqual(["uv sync --locked", "npm ci", "uv run pytest -q", "npm run check", "npm test"]);
+    expect(calls.map(shown)).toEqual(["uv sync --locked", "npm ci --ignore-scripts", "uv run pytest -q", "npm run check", "npm test"]);
     expect(out[0]).toBe("rebuild: mode finished, repo all");
     expect(out.at(-1)).toBe("\nrebuild: 3 of 3 checks match");
   });
@@ -220,8 +222,25 @@ describe("main", () => {
     expect(workspace).toBeUndefined();
   });
 
-  it("passes on an error that isn't its own, so a bug shows as a stack trace", async () => {
-    await expect(run([], { loadCourse: () => { throw new TypeError("a bug"); } })).rejects.toThrow(TypeError);
+  it("returns 2 and prints the stack for an error that isn't its own, since 1 means a count differs", async () => {
+    const { code, err } = await run([], { loadCourse: () => { throw new TypeError("a bug"); } });
+    expect(code).toBe(2);
+    expect(err[0]).toMatch(/^rebuild: a fault in the script itself:\nTypeError: a bug\n\s+at /);
+  });
+
+  it("returns 2 and names every lesson that doesn't state exactly 1 count", async () => {
+    const bare = tinyCourse([{ repo: "rookery", lessons: [{ id: "setup", steps: [{ items: ["check pytest says |5 passed, 1 skipped|."] }] }, { id: "m1", steps: [{ items: ["check pytest shows nothing."] }] }] }], TESTED);
+    const { code, err } = await run([], { loadCourse: () => bare });
+    expect(code).toBe(2);
+    expect(err).toEqual(["rebuild: each lesson must state exactly 1 test count: m1 states 0"]);
+  });
+
+  it("leaves the committed lock files alone when a count differs", async () => {
+    const root = tempFolder();
+    const { code, out } = await run(["--mode", "lessons", "--write-locks"], { root, answer: (call, line) => (line === "uv run pytest -q" ? ok("4 passed, 1 skipped in 0.3s") : answers(call, line)) });
+    expect(code).toBe(1);
+    expect(existsSync(join(root, "rebuild"))).toBe(false);
+    expect(out).toContain("rebuild: rebuild/locks/ is unchanged, because a count differs");
   });
 
   it("only downloads the tools with --install-tools", async () => {

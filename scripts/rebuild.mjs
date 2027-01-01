@@ -41,8 +41,8 @@ export function parseArgs(argv) {
   const values = { "--mode": ["mode", MODES], "--repo": ["repo", REPO_CHOICES] };
   for (let at = 0; at < argv.length; at += 1) {
     const arg = argv[at] ?? "";
-    if (arg in flags) options[flags[arg]] = true;
-    else if (arg in values) {
+    if (Object.hasOwn(flags, arg)) options[flags[arg]] = true;
+    else if (Object.hasOwn(values, arg)) {
       const [key, allowed] = values[arg];
       at += 1;
       if (!allowed.includes(argv[at])) throw new RebuildError(`${arg} takes one of: ${allowed.join(", ")}`);
@@ -54,11 +54,22 @@ export function parseArgs(argv) {
   return options;
 }
 
+/** Stop unless each lesson states exactly 1 test count. A lesson with none would go unchecked and the run would still end well. */
+function assertOneCountEach(course, counts) {
+  const wrong = course.stages.flatMap((stage) => stage.lessons).flatMap((lesson) => {
+    const stated = counts.filter((count) => count.lessonId === lesson.id).length;
+    return stated === 1 ? [] : [`${lesson.id} states ${stated}`];
+  });
+  if (wrong.length > 0) throw new RebuildError(`each lesson must state exactly 1 test count: ${wrong.join(", ")}`);
+}
+
 /** Replay, test and report. Returns the exit code. */
 async function rebuild(root, options, log, deps) {
   const course = deps.loadCourse(root);
   const plan = buildPlan(course);
-  const totals = expectedTotals(course, statedCounts(course));
+  const counts = statedCounts(course);
+  assertOneCountEach(course, counts);
+  const totals = expectedTotals(course, counts);
   const workspace = deps.createWorkspace();
   log(`rebuild: mode ${options.mode}${options.fresh ? " (fresh installs)" : ""}, repo ${options.repo}`);
   log(`rebuild: workspace ${workspace.root}, home ${workspace.home}`);
@@ -68,14 +79,15 @@ async function rebuild(root, options, log, deps) {
     const commands = toolCommands({ workspace, tools, exec: deps.exec, log });
     const repos = { python: options.repo !== "typescript", typescript: options.repo !== "python" };
     const rows = options.mode === "lessons" ? await runLessons({ plan, workspace, commands, repos, log }) : await runFinished({ root, plan, totals, workspace, commands, repos, fresh: options.fresh, log });
-    if (options.writeLocks) {
-      writeLocks(root, workspace);
-      log("rebuild: the 4 lock files of this run are now in rebuild/locks/");
-    }
     log("");
     for (const line of [...planTotals(plan), "", ...countsTable(rows)]) log(line);
     const differs = rows.filter((row) => row.ok === false);
     for (const row of differs) log(`\n${row.lesson}, ${row.what}: stated ${row.stated}, real ${row.real}\n${row.detail ?? ""}`);
+    if (options.writeLocks && differs.length > 0) log("rebuild: rebuild/locks/ is unchanged, because a count differs");
+    else if (options.writeLocks) {
+      writeLocks(root, workspace);
+      log("rebuild: the 4 lock files of this run are now in rebuild/locks/");
+    }
     log(`\nrebuild: ${rows.filter((row) => row.ok === true).length} of ${rows.filter((row) => row.ok !== null).length} checks match${differs.length > 0 ? `, ${differs.length} differ` : ""}`);
     return differs.length > 0 ? 1 : 0;
   } finally {
@@ -108,7 +120,8 @@ export async function main(argv, overrides = {}) {
       error(`rebuild: the content doesn't load:\n${cause.message}`);
       return 2;
     }
-    throw cause;
+    error(`rebuild: a fault in the script itself:\n${cause instanceof Error ? cause.stack : String(cause)}`);
+    return 2;
   }
 }
 

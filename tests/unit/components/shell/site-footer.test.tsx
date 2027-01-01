@@ -93,4 +93,19 @@ describe("SiteFooter", () => {
     expect(button(page, "Trainer notes: off")).toBeDefined();
     expect(spy.mock.calls.filter((call) => call[0] === "[fsad]")).toEqual([["[fsad]", { unit: "offline", route: window.location.pathname, code: "Error" }]]);
   });
+
+  it("keeps its lines, its link and the offline status when the trainer notes switch fails", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    // No trainer notes provider, so the switch throws.
+    const page = render(
+      <OfflineProvider controller={offline(undefined)}>
+        <SiteFooter />
+      </OfflineProvider>,
+    );
+    expect(page.querySelector("[role=alert]")?.textContent).toBe("The trainer notes switch stopped working. The rest of the course still works. Reload the page to try again.");
+    expect(textOf(page)).toContain(COPYRIGHT_LINE);
+    expect(page.querySelector('a[href="/about/"]')).not.toBeNull();
+    expect(page.querySelectorAll("footer [role=status]")).toHaveLength(1);
+    expect(spy.mock.calls.filter((call) => call[0] === "[fsad]")).toEqual([["[fsad]", { unit: "trainer-notes", route: window.location.pathname, code: "Error" }]]);
+  });
 });

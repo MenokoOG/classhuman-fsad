@@ -46,8 +46,8 @@
   --hero-cta: #ffd23f;
   --hero-cta-ink: #2a0f3d;
 
-  --font-display: "Chakra Petch", Figtree, system-ui, sans-serif;
-  --font-body: Figtree, system-ui, sans-serif;
+  --font-display: "Chakra Petch", "Chakra Petch Fallback", Figtree, system-ui, sans-serif;
+  --font-body: Figtree, "Figtree Fallback", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 

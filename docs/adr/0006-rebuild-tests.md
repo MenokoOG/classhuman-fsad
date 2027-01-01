@@ -43,21 +43,21 @@ The work happens in a new temp folder with 2 project folders, `rookery` and `roo
 | Shape | What the script does |
 | --- | --- |
 | `cd ~/dev/rookery` or `cd ~/dev/rookery-ts` | changes which project the next lines apply to |
-| `cd` to any other folder | skips every line until `cd ..` or the end of the step |
+| `cd` to any other folder | skips every line until as many `cd ..` lines bring the lesson back, or to the end of the step when the depth can't be read from the line |
 | `mkdir -p` with paths | makes the folders itself |
 | `touch` with paths | makes the files itself, and never changes a file that exists |
-| `cp -r ../rookery/<folder> .` | copies that folder itself, from the rebuilt Python project |
+| `cp -r ../rookery/<folder> .` | copies that folder itself, from the rebuilt Python project, after checking every destination path |
 | `echo "<text>" >> .gitignore` | appends the line itself |
 | `uv add` with package specs | runs uv |
 | `uv sync` | runs uv |
-| `npm install` with package specs | runs npm |
+| `npm install` with package specs | runs npm with `--ignore-scripts` |
 | `az bicep build --file <a> --outfile <b>` | runs the Bicep CLI with the same 2 paths |
 
 Everything else is skipped and logged with the reason. That covers docker, ollama, the cloud CLIs, git, curl, servers, and the lessons' own `pytest`, `mypy` and `ruff` lines. The script runs the tests itself, so it controls the arguments. Fences in a "break it" step and in note blocks are never read at all.
 
-A command that starts as one of these shapes but then holds a shell character, a URL, a path or an option the shape doesn't list stops the run with exit code 2. It isn't skipped, because a half-understood install line is the dangerous case.
+A command that starts as one of these shapes but then holds a shell character, a URL, a path, an archive file name or an option the shape doesn't list stops the run with exit code 2. It isn't skipped, because a half-understood install line is the dangerous case.
 
-Programs are started with `execFile` and no shell, with stdin closed. Each one gets a short environment: `PATH`, `HOME`, `LANG`, `UV_CACHE_DIR`, `UV_PYTHON`, `npm_config_cache` and `CI`. No token or cloud setting from the caller reaches a lesson's test. Each program has a time limit: 5 minutes for an install, 8 for a test run, 3 for the type check, 1 for Bicep. On a timeout the program and its children are killed and the run stops.
+Programs are started with no shell, each in a process group of its own, with stdin closed. Each one gets a short environment: `PATH`, `HOME`, `LANG`, `UV_CACHE_DIR`, `UV_PYTHON`, `npm_config_cache` and `CI`. No token or cloud setting from the caller reaches a lesson's test. Each program has a time limit: 5 minutes for an install, 8 for a test run, 3 for the type check, 1 for Bicep. On a timeout the whole group is killed, its output is let go, and the run stops at the limit.
 
 On 2026-12-31 the plan held 247 file writes, 64 replayed command lines, 332 skipped lines and 149 fences that are never read.
 
@@ -67,22 +67,24 @@ On 2026-12-31 the plan held 247 file writes, 64 replayed command lines, 332 skip
 - **Finished tree** (the default, and what CI runs). Replays every file, installs from the committed lock files, then runs each suite once. The expected totals aren't in the script. They're read from `content/pages/tested.md`, and the script first checks that the lessons' own counts add up to the same total.
 - **Fresh** (`--fresh`). The finished tree, but the install lines run for real. It shows drift between today's packages and the lessons. It's run by hand and doesn't gate anything.
 
-Exit code 0 means every count matched, 1 means a count differed, and 2 means the run couldn't be trusted: a bad path, a bad command, a failed install, a timeout, a tool that fails its hash.
+Exit code 0 means every count matched, 1 means a count differed, and 2 means the run couldn't be trusted: a bad path, a bad command, a failed install, a timeout, a tool that fails its hash, a lesson that doesn't state exactly 1 count, or a fault in the script.
+
+A count matches only when the runner's own summary line, on standard output, holds the stated passed and skipped numbers and no other kind: a failed, deselected or unexpectedly passing test is a difference.
 
 ### Lock files under neutral names
 
 The 4 dependency files of the 2 lesson projects are committed in `rebuild/locks/`, each with `.txt` added to its name: `pyproject.toml.txt`, `uv.lock.txt`, `package.json.txt` and `package-lock.json.txt`.
 
-They come from a lesson-by-lesson run with `--write-locks`. That's the only way they're made.
+They come from a lesson-by-lesson run with `--write-locks`. That's the only way they're made, and a run where a count differs writes nothing.
 
 The `.txt` suffix is there because a code host reads manifests and lock files by name, wherever they sit. Under their real names, these files would list the lesson packages as the site's own dependencies, and an alert on one could only be closed by changing a lesson.
 
 Before a finished-tree run uses them, the script checks 2 things and stops with exit code 2 if either fails:
 
-1. They fit the lessons. `pyproject.toml.txt` must list exactly the packages the lessons install, main and dev groups apart, with the extras the lessons ask for and each version range a lesson wrote. `package.json.txt` must have the lesson's `scripts` and `engines` and exactly the lessons' package names.
-2. They fetch from public registries only. Every package in `uv.lock.txt` must come from `pypi.org`, every file from `files.pythonhosted.org` with a SHA-256 hash, and every entry in `package-lock.json.txt` from `registry.npmjs.org` with a SHA-512 hash. A git repo, a local path, a link or another host is refused.
+1. They fit the lessons. `pyproject.toml.txt` must list exactly the packages the lessons install, main and dev groups apart, with the extras the lessons ask for and each version range a lesson wrote. Everything else in the file must equal the lessons' text. `package.json.txt` must match the lesson's file in every other key, list exactly the lessons' package names, and hold a version inside each range a lesson wrote.
+2. They fetch from public registries only. Every package in `uv.lock.txt` must come from `pypi.org`, every file from `files.pythonhosted.org` with a SHA-256 hash, and every entry in `package-lock.json.txt` from `registry.npmjs.org` with a SHA-512 hash. A git repo, a local path, a link or another host is refused, and so is any line of `uv.lock.txt` in a form uv doesn't write and any npm lock that isn't format 3.
 
-Then `uv sync --locked` and `npm ci` install exactly what the locks name.
+Then `uv sync --locked` and `npm ci --ignore-scripts` install exactly what the locks name. No lesson package runs an install script: the TypeScript project passes its type check and its 39 tests without one.
 
 ### What uv wrote
 

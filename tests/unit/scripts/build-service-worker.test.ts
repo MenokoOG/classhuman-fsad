@@ -48,6 +48,25 @@ describe("urlPathFor", () => {
     expect(builder.urlPathFor("/out", "/out/404.html")).toBe(`${SCOPE}404.html`);
     expect(builder.urlPathFor("/out", "/out/_next/static/a b.js")).toBe(`${SCOPE}_next/static/a%20b.js`);
   });
+
+  it("writes a name as a browser writes it in a request, so the worker finds the file it saved", () => {
+    // The page router asks for a lesson's data under a name that holds "$". A browser sends that character as it is.
+    const names = ["lessons/m1/__next.lessons.$d$lessonId.__PAGE__.txt", "stages/north-relay/__next.stages.$d$stageId.__PAGE__.txt", "_next/static/(group)/it's~a!b*c,d;e=f@g&h+i.js", "_next/static/caf\u00e9 [id].js"];
+    for (const name of names) {
+      const asked = new URL(`${SCOPE}${name}`, "https://example.test").pathname;
+      expect(builder.urlPathFor("/out", `/out/${name}`), name).toBe(asked);
+    }
+    expect(builder.urlPathFor("/out", `/out/${names[0]}`)).toBe(`${SCOPE}${names[0]}`);
+    expect(builder.urlPathFor("/out", `/out/${names[3]}`)).toBe(`${SCOPE}_next/static/caf%C3%A9%20[id].js`);
+  });
+
+  it("escapes the 4 characters that would end the path or change its meaning", () => {
+    expect(builder.urlPathFor("/out", "/out/a/100%.txt")).toBe(`${SCOPE}a/100%25.txt`);
+    expect(builder.urlPathFor("/out", "/out/a/what?.txt")).toBe(`${SCOPE}a/what%3F.txt`);
+    expect(builder.urlPathFor("/out", "/out/a/b#c.txt")).toBe(`${SCOPE}a/b%23c.txt`);
+    expect(builder.urlPathFor("/out", "/out/a/b\\c.txt")).toBe(`${SCOPE}a/b%5Cc.txt`);
+    expect(builder.urlPathFor("/out", "/out/a/%24.txt")).toBe(`${SCOPE}a/%2524.txt`);
+  });
 });
 
 describe("precacheFor", () => {
@@ -134,6 +153,15 @@ describe("main", () => {
     expect(worker).toContain('const CACHE = "fsad-precache-v1";');
     expect(worker).not.toMatch(/__VERSION__|__SCOPE__|__PRECACHE__/);
     expect(lines).toEqual([`build-service-worker: version ${result.version}, 4 files, ${bytes} bytes to keep offline.`]);
+  });
+
+  it("lists a lesson's data file under the path a browser asks for", async () => {
+    const name = "lessons/m1/__next.lessons.$d$lessonId.__PAGE__.txt";
+    const root = makeOut({ ...SITE, [name]: "data" });
+    await builder.main(root, () => {});
+    const worker = readFileSync(join(root, "sw.js"), "utf8");
+    expect(worker).toContain(JSON.stringify([`${SCOPE}${name}`, revision("data")]));
+    expect(worker).not.toContain("%24");
   });
 
   it("writes the same worker twice from the same files", async () => {

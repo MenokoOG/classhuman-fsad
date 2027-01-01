@@ -102,4 +102,23 @@ describe("ProgressReset", () => {
     expect(button(container, "Reset progress")?.disabled).toBe(true);
     expect(container.querySelector(".confirm")?.textContent).toContain("That is 0 lessons done, 1 step done and 0 criteria met.");
   });
+
+  it("takes its result line away once progress changes again, so it never stands beside a newer state", () => {
+    const store = holding(TYPICAL);
+    const container = page(store);
+    click(button(container, "Reset progress"));
+    click(button(container, "Remove my progress"));
+    expect(status(container)?.textContent).toBe("Progress removed from this browser.");
+    act(() => store.replace(TYPICAL));
+    expect(status(container)?.textContent).toBe("");
+    expect(button(container, "Reset progress")?.disabled).toBe(false);
+  });
+
+  it("keeps its question open, with the new numbers, when progress changes somewhere else", () => {
+    const store = holding(TYPICAL);
+    const container = page(store);
+    click(button(container, "Reset progress"));
+    act(() => store.setItem("doneSteps", "m1-s2", true));
+    expect(container.querySelector(".confirm")?.textContent).toContain("That is 2 lessons done, 3 steps done and 1 criterion met.");
+  });
 });

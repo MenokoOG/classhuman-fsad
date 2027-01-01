@@ -55,9 +55,9 @@ describe("the layout's imports", () => {
     expect(source).not.toContain("next/font");
   });
 
-  it("loads the 11 style sheets in the order the cascade needs", () => {
+  it("loads the 12 style sheets in the order the cascade needs", () => {
     expect(imports.filter((path) => path.startsWith("@/styles/"))).toEqual(
-      ["tokens", "stages", "base", "layout", "hero", "shell", "map", "lesson", "blocks", "code", "progress"].map((name) => `@/styles/${name}.css`),
+      ["fonts", "tokens", "stages", "base", "layout", "hero", "shell", "map", "lesson", "blocks", "code", "progress"].map((name) => `@/styles/${name}.css`),
     );
   });
 });

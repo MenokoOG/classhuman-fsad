@@ -16,7 +16,7 @@ describe("InlineText", () => {
 
   it("keeps code inside strong, emphasis and a link", () => {
     expect(html("**Run `pytest`** then *read `it`*.")).toBe("<strong>Run <code>pytest</code></strong> then <em>read <code>it</code></em>.");
-    expect(html("[the `uv` docs](https://docs.astral.sh/uv/)")).toBe('<a href="https://docs.astral.sh/uv/">the <code>uv</code> docs</a>');
+    expect(html("[the `uv` docs](https://docs.astral.sh/uv/)")).toBe('<a href="https://docs.astral.sh/uv/" rel="noopener noreferrer">the <code>uv</code> docs</a>');
   });
 
   it("writes markup in the text as text, never as elements", () => {
@@ -45,10 +45,25 @@ describe("CourseLink", () => {
       .querySelector("a")
       ?.getAttribute("href");
 
-  it("writes an outside link as a plain anchor to the same URL", () => {
+  it("writes an outside link as a plain anchor to the same URL, which hands the other site no opener and no referrer", () => {
     expect(markup(<CourseLink target={{ kind: "https", url: "https://example.com/a?b=1&c=2" }}>out</CourseLink>)).toBe(
-      '<a href="https://example.com/a?b=1&amp;c=2">out</a>',
+      '<a href="https://example.com/a?b=1&amp;c=2" rel="noopener noreferrer">out</a>',
     );
+  });
+
+  it("gives a link inside the site no rel and no target", () => {
+    const inside = dom(
+      <>
+        <CourseLink target={{ kind: "lesson", lessonId: "m1" }}>a lesson</CourseLink>
+        <CourseLink target={{ kind: "file", fileId: "f-m1-1" }} lessonId="m1">
+          a file
+        </CourseLink>
+      </>,
+    );
+    expect([...inside.querySelectorAll("a")].map((link) => [link.hasAttribute("rel"), link.hasAttribute("target")])).toEqual([
+      [false, false],
+      [false, false],
+    ]);
   });
 
   it("links a lesson, a page and a page anchor inside the site", () => {

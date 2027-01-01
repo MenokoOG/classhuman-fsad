@@ -8,6 +8,8 @@
 .criterion-box { align-items: flex-start; gap: 10px; padding-block: 10px; font-weight: 400; }
 /* The lesson box sits on its stage's fill color, so its tick takes the text color. */
 .lesson-done-box input { accent-color: var(--ink); }
+/* A box is off in the page as it arrives, and comes on when the page's scripts can save a tick. */
+.box:has(input:disabled), .box input:disabled { cursor: default; }
 
 /* Counts. A count takes the text color of the place it sits in. */
 .box-count { margin: 2px 0 0; font-size: 14px; }
@@ -57,6 +59,8 @@
 /* Something went wrong, or something is off. The text color is set, because a box can sit on a stage's fill color. */
 .notice { margin: 10px 0; padding: 10px 14px; border: 1px solid var(--note-warn-line); border-radius: 8px; background: var(--note-warn); color: var(--ink); }
 .notice p:last-child { margin-bottom: 0; }
+/* A count that stopped working sits inside a line of text. */
+span.notice { display: inline-block; margin: 0; padding: 2px 8px; }
 
 /* The storage banner is empty, and takes no room, while progress is safely saved. */
 .storage-banner p {

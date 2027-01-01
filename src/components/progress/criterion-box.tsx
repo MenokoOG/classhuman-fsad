@@ -9,10 +9,10 @@ interface CriterionBoxProps {
   readonly children: ReactNode;
 }
 
-/** One "You're done when" box. */
+/** One "You're done when" box. Its label is the criterion's own words, so they stay on the page if the box fails. */
 export function CriterionBox({ criterionId, children }: CriterionBoxProps) {
   return (
-    <ProgressBox list="metCriteria" itemId={criterionId} className="box criterion-box">
+    <ProgressBox list="metCriteria" itemId={criterionId} className="box criterion-box" keepLabel>
       {children}
     </ProgressBox>
   );

@@ -220,6 +220,81 @@
       "file": "tests/integration/source-scan.test.ts",
       "text": "const WORD = /outpost/gi;",
       "why": "The scan's own words for what it looks for."
+    },
+    {
+      "file": "e2e/hardening.spec.ts",
+      "text": ".{0,30}outpost.{0,25}",
+      "why": "The check that the built pages hold the word only where the course text does."
+    },
+    {
+      "file": "e2e/hardening.spec.ts",
+      "text": "/It follows the Outpost 9 Python course\\./, /menokoog\\.github\\.io\\/classhuman-outpost9\\//, /[>\"]Outpost 9\\\\?[\"<]/, /Outposts, Wavelength/",
+      "why": "The check that the built pages hold the word only where the course text does."
+    },
+    {
+      "file": "e2e/storage-isolation.spec.ts",
+      "text": "outpost9-python",
+      "why": "A storage isolation seed: another site's key or path on the shared origin, which this site must leave alone."
+    },
+    {
+      "file": "e2e/storage-isolation.spec.ts",
+      "text": "classhuman-outpost9:progress:v1",
+      "why": "A storage isolation seed: another site's key or path on the shared origin, which this site must leave alone."
+    },
+    {
+      "file": "e2e/storage-isolation.spec.ts",
+      "text": "classhuman-outpost9:trainer-notes:v1",
+      "why": "A storage isolation seed: another site's key or path on the shared origin, which this site must leave alone."
+    },
+    {
+      "file": "e2e/storage-isolation.spec.ts",
+      "text": "outpost9-precache-v1",
+      "why": "A storage isolation seed: another site's key or path on the shared origin, which this site must leave alone."
+    },
+    {
+      "file": "e2e/storage-isolation.spec.ts",
+      "text": "/classhuman-outpost9/",
+      "why": "A storage isolation seed: another site's key or path on the shared origin, which this site must leave alone."
+    },
+    {
+      "file": "e2e/storage-isolation-o9.spec.ts",
+      "text": "OUTPOST9_OUT",
+      "why": "The browser test that runs both courses on 1 origin, to check that neither changes the other's data."
+    },
+    {
+      "file": "e2e/storage-isolation-o9.spec.ts",
+      "text": "/classhuman-outpost9=",
+      "why": "The browser test that runs both courses on 1 origin, to check that neither changes the other's data."
+    },
+    {
+      "file": "e2e/storage-isolation-o9.spec.ts",
+      "text": "/classhuman-outpost9/modules/pcep/lessons/pcep-1/",
+      "why": "The browser test that runs both courses on 1 origin, to check that neither changes the other's data."
+    },
+    {
+      "file": "e2e/storage-isolation-o9.spec.ts",
+      "text": "/classhuman-outpost9/progress/",
+      "why": "The browser test that runs both courses on 1 origin, to check that neither changes the other's data."
+    },
+    {
+      "file": "README.md",
+      "text": "OUTPOST9_OUT=/path/to/its/out",
+      "why": "How to run the browser test that puts both courses on 1 origin."
+    },
+    {
+      "file": "README.md",
+      "text": "It needs a build of Outpost 9",
+      "why": "How to run the browser test that puts both courses on 1 origin."
+    },
+    {
+      "file": "README.md",
+      "text": "Outpost 9 leaving this site's data alone",
+      "why": "The list of what isn't tested."
+    },
+    {
+      "file": "CHANGELOG.md",
+      "text": "storage isolation from Outpost 9",
+      "why": "Says what the browser tests cover."
     }
   ]
 }

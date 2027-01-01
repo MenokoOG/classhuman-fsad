@@ -1,12 +1,18 @@
 // @vitest-environment jsdom
-import type { ReactNode } from "react";
+import { act, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { UnitErrorBoundary } from "@/components/shell/unit-error-boundary";
 import { cleanup, render } from "../../../helpers/render";
 
+/** The path the router reports. A test moves to another page by changing it and drawing again. */
+const route = vi.hoisted(() => ({ path: "/lessons/m1/" as string | null }));
+vi.mock("next/navigation", () => ({ usePathname: () => route.path }));
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  route.path = "/lessons/m1/";
 });
 
 function Broken(): ReactNode {
@@ -60,6 +66,7 @@ describe("UnitErrorBoundary", () => {
     ["progress", "The progress display"],
     ["progress-file", "The progress file tools"],
     ["offline", "The offline status"],
+    ["trainer-notes", "The trainer notes switch"],
   ] as const)("names the %s unit in plain words", (unit, words) => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const page = render(
@@ -68,5 +75,82 @@ describe("UnitErrorBoundary", () => {
       </UnitErrorBoundary>,
     );
     expect(page.textContent).toBe(`${words} stopped working. The rest of the course still works. Reload the page to try again.`);
+  });
+
+  it("puts the message for a whole page inside a main with the id the skip link points at", () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const page = render(
+      <UnitErrorBoundary unit="content">
+        <Broken />
+      </UnitErrorBoundary>,
+    );
+    expect(page.querySelectorAll("main#main > [role=alert]")).toHaveLength(1);
+    const part = render(
+      <UnitErrorBoundary unit="progress">
+        <Broken />
+      </UnitErrorBoundary>,
+    );
+    expect(part.querySelector("main")).toBeNull();
+  });
+
+  it("shows what it's handed in place of the message, for a part that sits where a block can't", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const page = render(
+      <a href="#m1">
+        <UnitErrorBoundary unit="progress" fallback={<span>Lesson 1</span>}>
+          <Broken />
+        </UnitErrorBoundary>
+      </a>,
+    );
+    expect(page.innerHTML).toBe('<a href="#m1"><span>Lesson 1</span></a>');
+    expect(spy.mock.calls.filter((call) => call[0] === "[fsad]")).toHaveLength(1);
+  });
+});
+
+describe("UnitErrorBoundary, after a move to another page", () => {
+  let broken = true;
+  function Page(): ReactNode {
+    if (broken) throw new RangeError("step m1-s1 was ticked");
+    return <p>The next page</p>;
+  }
+  const tree = () => (
+    <UnitErrorBoundary unit="content">
+      <Page />
+    </UnitErrorBoundary>
+  );
+
+  it("tries again, so one fault doesn't break every page reached by a link", () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    broken = true;
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    act(() => root.render(tree()));
+    expect(host.querySelector("[role=alert]")?.textContent).toContain("This page stopped working.");
+
+    // The fault is gone, but the reader is still on the same page: the message stays until they move or reload.
+    broken = false;
+    act(() => root.render(tree()));
+    expect(host.querySelector("[role=alert]")).not.toBeNull();
+
+    route.path = "/about/";
+    act(() => root.render(tree()));
+    expect(host.querySelector("[role=alert]")).toBeNull();
+    expect(host.textContent).toBe("The next page");
+    act(() => root.unmount());
+    host.remove();
+  });
+
+  it("shows the message again when the page it moved to fails too", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    broken = true;
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    act(() => root.render(tree()));
+    route.path = "/about/";
+    act(() => root.render(tree()));
+    expect(host.querySelector("[role=alert]")?.textContent).toContain("This page stopped working.");
+    expect(spy.mock.calls.filter((call) => call[0] === "[fsad]")).toHaveLength(2);
+    act(() => root.unmount());
   });
 });

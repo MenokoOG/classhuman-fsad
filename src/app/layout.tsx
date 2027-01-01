@@ -5,6 +5,7 @@ import "@fontsource/figtree/latin-600.css";
 import "@fontsource/figtree/latin-800.css";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "@fontsource/jetbrains-mono/latin-600.css";
+import "@/styles/fonts.css";
 import "@/styles/tokens.css";
 import "@/styles/stages.css";
 import "@/styles/base.css";

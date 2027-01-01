@@ -1,0 +1,10 @@
+/* What the text looks like for the moment before the web fonts arrive: the system's Arial,
+   scaled so each weight takes the same room as the font that replaces it. Without this the
+   header wraps differently for that moment, and the page jumps when the fonts come in.
+   The numbers were measured in Chromium: the width of lesson m1's text, and each font's
+   ascent and descent. Measure them again when a font changes. */
+@font-face { font-family: "Figtree Fallback"; font-weight: 400; src: local("Arial"), local("Liberation Sans"); size-adjust: 100.89%; ascent-override: 94.17%; descent-override: 24.78%; line-gap-override: 0%; }
+@font-face { font-family: "Figtree Fallback"; font-weight: 600; src: local("Arial Bold"), local("Liberation Sans Bold"); size-adjust: 95.07%; ascent-override: 99.93%; descent-override: 26.3%; line-gap-override: 0%; }
+@font-face { font-family: "Figtree Fallback"; font-weight: 800; src: local("Arial Bold"), local("Liberation Sans Bold"); size-adjust: 97.75%; ascent-override: 97.18%; descent-override: 25.57%; line-gap-override: 0%; }
+@font-face { font-family: "Chakra Petch Fallback"; font-weight: 600; src: local("Arial Bold"), local("Liberation Sans Bold"); size-adjust: 97.49%; ascent-override: 101.55%; descent-override: 31.8%; line-gap-override: 0%; }
+@font-face { font-family: "Chakra Petch Fallback"; font-weight: 700; src: local("Arial Bold"), local("Liberation Sans Bold"); size-adjust: 99.81%; ascent-override: 99.18%; descent-override: 31.06%; line-gap-override: 0%; }

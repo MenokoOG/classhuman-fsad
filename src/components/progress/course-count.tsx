@@ -3,13 +3,9 @@
 import { useCourseIndex, useProgress } from "@/components/providers/progress-provider";
 import { stageClass } from "@/design/stage-class";
 import { countCourseLessons } from "@/progress/count-progress";
+import { ProgressGuard } from "./progress-guard";
 
-/**
- * "N of M lessons done" for the whole course, under a bar with 1 segment per
- * lesson in its stage's color. The sentence says what the bar shows, so the
- * bar is hidden from screen readers.
- */
-export function CourseCount() {
+function Count() {
   const { course } = useCourseIndex();
   const { state } = useProgress();
   const done = new Set(state.completedLessons);
@@ -23,5 +19,18 @@ export function CourseCount() {
       </div>
       <p className="course-count">{`${count.done} of ${count.total} lessons done`}</p>
     </>
+  );
+}
+
+/**
+ * "N of M lessons done" for the whole course, under a bar with 1 segment per
+ * lesson in its stage's color. The sentence says what the bar shows, so the
+ * bar is hidden from screen readers.
+ */
+export function CourseCount() {
+  return (
+    <ProgressGuard what="The lesson count">
+      <Count />
+    </ProgressGuard>
   );
 }

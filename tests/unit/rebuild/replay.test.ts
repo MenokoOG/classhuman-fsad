@@ -89,7 +89,7 @@ describe("applyAction: installs", () => {
   it("runs them as written in the lesson-by-lesson mode", async () => {
     const { context, calls, logged } = setUp({ installs: true });
     for (const action of installs) await applyAction(action, context);
-    expect(calls.map(shown)).toEqual(["uv sync", "uv add --dev ruff", "npm install zod@^4"]);
+    expect(calls.map(shown)).toEqual(["uv sync", "uv add --dev ruff", "npm install --ignore-scripts zod@^4"]);
     expect(logged.filter((line) => line.startsWith("replay"))).toHaveLength(3);
   });
 
@@ -99,7 +99,7 @@ describe("applyAction: installs", () => {
     expect(python.calls.map(shown)).toEqual(["uv sync", "uv add --dev ruff"]);
     const typescript = setUp({ installs: true, python: false });
     for (const action of installs) await applyAction(action, typescript.context);
-    expect(typescript.calls.map(shown)).toEqual(["npm install zod@^4"]);
+    expect(typescript.calls.map(shown)).toEqual(["npm install --ignore-scripts zod@^4"]);
     expect(typescript.logged[0]).toBe("record [a a-s1] (rookery) uv sync");
   });
 
@@ -132,6 +132,15 @@ describe("applyAction: what it won't take", () => {
     const { context } = setUp();
     await expect(applyAction(run("rookery", "rm -rf x", { kind: "remove" }), context)).rejects.toThrow(/no way to replay a "remove" action/);
     await expect(applyAction({ type: "count", ...at }, context)).rejects.toThrow(/a "count" action can't be replayed/);
+  });
+
+  it("names the lesson, the step and the file when a path leaves the workspace or a folder is in the way, with exit code 2", async () => {
+    const { context } = setUp();
+    const write = (path: string): Record<string, unknown> => ({ type: "write", ...at, fileId: "f-x-1", repo: "rookery", path, append: false, code: "x" });
+    await expect(applyAction(write("../escape.py"), context)).rejects.toMatchObject({ exitCode: 2, message: expect.stringMatching(/^\w+, step [\w-]+: file f-x-1: a path that could leave/) as unknown });
+    await applyAction(write("server/a.py"), context);
+    await expect(applyAction(write("server"), context)).rejects.toMatchObject({ name: "RebuildError", exitCode: 2, message: expect.stringMatching(/file f-x-1: EISDIR/) as unknown });
+    await expect(applyAction(write("server/a.py/b.py"), context)).rejects.toMatchObject({ name: "RebuildError", exitCode: 2 });
   });
 
   it("passes on an error that isn't the rebuild's own", async () => {

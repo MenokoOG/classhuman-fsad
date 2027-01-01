@@ -1,4 +1,5 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -9,11 +10,12 @@ interface RunResult { readonly code: number | null; readonly stdout: string; rea
 interface Run {
   readonly LIMITS: { readonly installMs: number; readonly testMs: number; readonly checkMs: number; readonly bicepMs: number; readonly toolMs: number };
   childEnv(options: { path: string; home: string; python: string }): Record<string, string>;
-  run(file: string, args: readonly string[], options: { cwd: string; env: Record<string, string>; timeoutMs: number }): Promise<RunResult>;
+  run(file: string, args: readonly string[], options: { cwd: string; env: Record<string, string>; timeoutMs: number; maxOutputBytes?: number }): Promise<RunResult>;
 }
 
 // Loaded by URL because the project does not type-check JavaScript files.
-const runner = (await import(/* @vite-ignore */ new URL("../../../scripts/rebuild/run.mjs", import.meta.url).href)) as Run;
+const runUrl = new URL("../../../scripts/rebuild/run.mjs", import.meta.url).href;
+const runner = (await import(/* @vite-ignore */ runUrl)) as Run;
 
 let directory = "";
 afterEach(() => rmSync(directory, { recursive: true, force: true }));
@@ -99,6 +101,65 @@ describe("run", () => {
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(isAlive(grandchild)).toBe(false);
   });
+
+  it("kills a program whose own parent already ended, which no walk down from the command can find", async () => {
+    // The command starts a middle program. That one starts a sleeper, prints its id and ends, so the sleeper has no parent left in this family.
+    const middle = 'const c = require("node:child_process").spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { stdio: "inherit" }); console.log(c.pid); process.exit(0);';
+    const code = `require("node:child_process").spawn(process.execPath, ["-e", ${JSON.stringify(middle)}], { stdio: "inherit" }); setTimeout(() => {}, 60000)`;
+    const result = await node(code, home(), {}, 1_500);
+    expect(result.timedOut).toBe(true);
+    const orphan = Number(result.stdout.trim());
+    expect(orphan).toBeGreaterThan(0);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(isAlive(orphan)).toBe(false);
+  }, 15_000);
+
+  it("comes back at the time limit even when a program that left the family still holds the output open", async () => {
+    // As above, but the sleeper is started in a session of its own, so it is outside the command's process group too.
+    const middle = 'const c = require("node:child_process").spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { detached: true, stdio: "inherit" }); console.log(c.pid); process.exit(0);';
+    const code = `require("node:child_process").spawn(process.execPath, ["-e", ${JSON.stringify(middle)}], { stdio: "inherit" }); setTimeout(() => {}, 60000)`;
+    const started = Date.now();
+    const result = await node(code, home(), {}, 1_500);
+    const escaped = Number(result.stdout.trim());
+    try {
+      expect(result).toMatchObject({ timedOut: true, code: null, failure: "passed its time limit of 1.5 s" });
+      expect(Date.now() - started).toBeLessThan(8_000);
+    } finally {
+      // The test started this program, so the test stops it.
+      if (escaped > 0 && isAlive(escaped)) process.kill(escaped, "SIGKILL");
+    }
+  }, 15_000);
+
+  it("stops the programs it started when the rebuild itself is told to stop", async () => {
+    const cwd = home();
+    const pidFile = join(cwd, "pid");
+    const sleeper = `require("node:fs").writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setTimeout(() => {}, 60000)`;
+    const script = `import(${JSON.stringify(runUrl)}).then(({ run }) => run(process.execPath, ["-e", ${JSON.stringify(sleeper)}], { cwd: ${JSON.stringify(cwd)}, env: {}, timeoutMs: 60000 }))`;
+    const rebuild = spawn(process.execPath, ["-e", script], { stdio: "ignore" });
+    const ended = new Promise<NodeJS.Signals | null>((resolve) => rebuild.on("exit", (_code, signal) => resolve(signal)));
+    try {
+      for (let tries = 0; tries < 100 && !existsSync(pidFile); tries += 1) await new Promise((resolve) => setTimeout(resolve, 50));
+      const started = Number(readFileSync(pidFile, "utf8"));
+      expect(isAlive(started)).toBe(true);
+      rebuild.kill("SIGTERM");
+      expect(await ended).toBe("SIGTERM");
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(isAlive(started)).toBe(false);
+    } finally {
+      rebuild.kill("SIGKILL");
+      if (existsSync(pidFile)) {
+        const left = Number(readFileSync(pidFile, "utf8"));
+        if (isAlive(left)) process.kill(left, "SIGKILL");
+      }
+    }
+  }, 15_000);
+
+  it("stops a program that prints more than the run will hold, and says so", async () => {
+    const result = await runner.run(process.execPath, ["-e", 'const line = "x".repeat(1024) + "\\n"; setInterval(() => { for (let i = 0; i < 64; i += 1) process.stdout.write(line); }, 1)'], { cwd: home(), env: {}, timeoutMs: 20_000, maxOutputBytes: 256 * 1024 });
+    expect(result.code).toBeNull();
+    expect(result.timedOut).toBe(false);
+    expect(result.failure).toBe("printed more than 262144 bytes");
+  }, 25_000);
 
   it("reports a program that can't be started, with no exit code", async () => {
     const result = await runner.run(join(home(), "no-such-tool"), [], { cwd: directory, env: {}, timeoutMs: 5_000 });

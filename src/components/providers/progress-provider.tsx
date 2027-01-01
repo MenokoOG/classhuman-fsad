@@ -70,6 +70,19 @@ export function useCourseIndex(): { readonly course: ProgressIndex; readonly app
   return { course, appVersion };
 }
 
+const subscribeToNothing = (): (() => void) => () => undefined;
+
+/**
+ * False in the HTML the build writes and while the browser takes that HTML over. True once
+ * the page's scripts run the page, which is when a tick can be saved.
+ */
+export const useProgressReady = (): boolean =>
+  useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
+
 /** The current progress snapshot. Re-renders the caller when it changes. */
 export function useProgress(): ProgressSnapshot {
   const { store, initial } = useProgressContext();

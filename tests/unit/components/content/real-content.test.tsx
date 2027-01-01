@@ -8,9 +8,10 @@ import { StageCard } from "@/components/content/stage-card";
 import { courseIndex } from "@/content/course-index";
 import { loadCourse } from "@/content/load-course";
 import { toProgressIndex } from "@/content/to-progress-index";
-import { courseLessons, lessonSteps, placedBlocks } from "@/content/walk-course";
+import { courseLessons, lessonSteps, placedBlocks, placedTexts } from "@/content/walk-course";
 import type { Block, Lesson } from "@/content/types";
 import { dom, markup } from "./support/render-content";
+import { contentShown, contentWords, pageShown, pageWords } from "./support/shown-text";
 
 /** The real course, read from content/ the way the build reads it. */
 const course = loadCourse();
@@ -28,17 +29,37 @@ const lessonPage = (lesson: Lesson): string =>
     index,
   );
 
-/** Every lesson of the course, rendered once. Highlighting 247 files takes a few seconds. */
-const pages = new Map(lessons.map((lesson) => [lesson.id, lessonPage(lesson)]));
+/**
+ * Every lesson of the course, rendered and read into elements once, before any test starts.
+ * Highlighting 247 files takes a few seconds, and so does reading 65 pages, so no test does either again.
+ */
+const pages = new Map(
+  lessons.map((lesson) => {
+    const host = document.createElement("div");
+    host.innerHTML = lessonPage(lesson);
+    return [lesson.id, host] as const;
+  }),
+);
 const whole = document.createElement("div");
-whole.innerHTML = [...pages.values()].join("");
+whole.append(...pages.values());
 const count = (selector: string): number => whole.querySelectorAll(selector).length;
 const kindCount = (kind: Block["kind"]): number => placedBlocks(course).filter((placed) => placed.lesson !== null && placed.block.kind === kind).length;
 const page = (id: string): HTMLElement => {
-  const host = document.createElement("div");
-  host.innerHTML = pages.get(id) ?? "";
+  const host = pages.get(id);
+  if (!host) throw new Error(`no lesson ${id} was rendered`);
   return host;
 };
+/** One element in a holder of its own, for a reader that takes a holder's children. */
+const wrap = (element: Element): Element => {
+  const holder = document.createElement("div");
+  holder.append(element.cloneNode(true));
+  return holder;
+};
+/** The outside links the content files hold, in the files the test names. */
+const outsideLinks = (inFile: (file: string) => boolean): string[] =>
+  placedTexts(course)
+    .filter((placed) => inFile(placed.file))
+    .flatMap((placed) => placed.text.flatMap((node) => (node.kind === "link" && node.target.kind === "https" ? [node.target.url] : [])));
 
 describe("every lesson of the real course, rendered", () => {
   it("is all 65 lessons, each with 1 h1 that has no attributes", () => {
@@ -71,6 +92,50 @@ describe("every lesson of the real course, rendered", () => {
     expect(count("p.small")).toBe(kindCount("small"));
     expect(count("ol.step-list")).toBe(65);
     expect(count("ul.criteria")).toBe(kindCount("criteria"));
+  });
+
+  it("shows every word, code span, link and command of every lesson as the content files hold it, in order", () => {
+    let shown = 0;
+    for (const lesson of lessons) {
+      const host = page(lesson.id);
+      const labels = new Map(lesson.files.map((file) => [file.id, file.label ?? file.path]));
+      const teach = host.querySelector(".lesson-cols > .teach");
+      const steps = host.querySelector(".lesson-cols > .steps");
+      if (!teach || !steps) throw new Error(`${lesson.id} has no teach or steps column`);
+      const [lede, ...rest] = [...teach.children];
+      expect(lede?.className, lesson.id).toBe("lede");
+      expect(pageWords(lede as Element), lesson.id).toBe(contentWords(lesson.lede, lesson.id));
+      const rendered = [...rest.flatMap((each) => pageShown(wrap(each))), ...pageShown(steps)];
+      expect(rendered, lesson.id).toEqual([...contentShown(lesson.teach, lesson.id, labels), ...contentShown(lesson.steps, lesson.id, labels)]);
+      expect(host.querySelector(".lesson-tag")?.textContent, lesson.id).toBe(lesson.tag);
+      expect(host.querySelector(".lesson-badge")?.textContent, lesson.id).toBe(lesson.badge);
+      shown += rendered.length;
+    }
+    // Every step, criterion and reveal is in the compare, and so is every command and diagram.
+    expect(shown).toBeGreaterThan(course.expected.steps * 3 + course.expected.criteria + course.expected.reveals);
+    const kinds = lessons.flatMap((lesson) => [...contentShown(lesson.teach, lesson.id), ...contentShown(lesson.steps.filter((block) => block.kind !== "steps"), lesson.id)]).map(([kind]) => kind);
+    expect(kinds.filter((kind) => kind === "diagram")).toHaveLength(kindCount("diagram"));
+  });
+
+  it("keeps every command and diagram byte for byte", () => {
+    const blocks = placedBlocks(course).filter((placed) => placed.lesson !== null);
+    const commands = blocks.flatMap((placed) => (placed.block.kind === "command" ? [placed.block.code] : []));
+    const diagrams = blocks.flatMap((placed) => (placed.block.kind === "diagram" ? [placed.block.code] : []));
+    expect([...whole.querySelectorAll("figure.code-box.command pre code")].map((code) => code.textContent)).toEqual(commands);
+    expect([...whole.querySelectorAll("figure.diagram pre code")].map((code) => code.textContent)).toEqual(diagrams);
+    expect(commands.length).toBeGreaterThan(300);
+    expect(diagrams.length).toBeGreaterThan(60);
+  });
+
+  it("writes every outside link with rel noopener noreferrer and no target, and no other link with either", () => {
+    const lessonFiles = new Set(lessons.map((lesson) => lesson.file));
+    const written = outsideLinks((file) => lessonFiles.has(file));
+    const outside = [...whole.querySelectorAll("a[href^='https://']")];
+    expect(outside.map((link) => link.getAttribute("href"))).toEqual(written);
+    expect(written.length).toBeGreaterThan(100);
+    expect(outside.every((link) => link.getAttribute("rel") === "noopener noreferrer")).toBe(true);
+    expect(count("a[target]")).toBe(0);
+    expect(count("a[rel]")).toBe(outside.length);
   });
 
   it("gives every box, step and file an id that is unique on its page, and the ids progress saves", () => {
@@ -164,7 +229,7 @@ describe("every lesson of the real course, rendered", () => {
     expect(count("style, script, iframe, object, embed, img, link, form")).toBe(0);
     const names = new Set([...whole.querySelectorAll("*")].flatMap((each) => each.getAttributeNames()));
     expect([...names].sort()).toEqual([
-      "aria-hidden", "aria-label", "aria-labelledby", "aria-live", "class", "data-label", "for", "height", "href", "id", "preserveAspectRatio", "role", "scope", "tabindex", "type", "viewBox", "width",
+      "aria-hidden", "aria-label", "aria-labelledby", "aria-live", "class", "data-label", "disabled", "for", "height", "href", "id", "preserveAspectRatio", "rel", "role", "scope", "tabindex", "type", "viewBox", "width",
     ]);
     // Width and height are svg geometry on the weights bars, and nothing else has them.
     expect([...whole.querySelectorAll("[width], [height]")].every((each) => each.tagName.toLowerCase() === "rect")).toBe(true);
@@ -196,6 +261,20 @@ describe("every lesson of the real course, rendered", () => {
 });
 
 describe("the real pages and stages, rendered", () => {
+  it("shows every word, code span and link of the 5 block pages as the content files hold it", () => {
+    for (const [id, content] of Object.entries(course.pages)) {
+      expect(pageShown(dom(<BlockList blocks={content.blocks} />, index)), id).toEqual(contentShown(content.blocks));
+    }
+  });
+
+  it("writes the outside links of the 5 block pages with rel noopener noreferrer and no target", () => {
+    const files = new Set(Object.values(course.pages).map((content) => content.file));
+    const host = dom(<>{Object.values(course.pages).map((content) => <BlockList key={content.file} blocks={content.blocks} />)}</>, index);
+    const outside = [...host.querySelectorAll("a[href^='https://']")];
+    expect(outside.map((link) => link.getAttribute("href"))).toEqual(outsideLinks((file) => files.has(file)));
+    expect(outside.every((link) => link.getAttribute("rel") === "noopener noreferrer" && !link.hasAttribute("target"))).toBe(true);
+  });
+
   it("renders the 5 block pages, each block of each kind", () => {
     for (const [id, content] of Object.entries(course.pages)) {
       const host = dom(<BlockList blocks={content.blocks} />, index);

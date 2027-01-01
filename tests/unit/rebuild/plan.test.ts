@@ -140,6 +140,40 @@ describe("buildPlan: the current repo", () => {
     ]);
   });
 
+  it("counts how deep a span went, so 1 cd .. doesn't end a span that went down 2 folders", () => {
+    const plan = buildPlan(python({ id: "m6", steps: [{ items: ["$ cd web\ncd src\ncd ..\nmkdir -p made-in-web\nuv add requests\ncd ..\nuv add httpx"] }] }));
+    expect(lines(plan)).toEqual([
+      "skip: cd web (a folder the rebuild doesn't follow)",
+      "skip: cd src (a folder the rebuild doesn't follow)",
+      "skip: cd .. (still inside cd web)",
+      "skip: mkdir -p made-in-web (inside cd web)",
+      "skip: uv add requests (inside cd web)",
+      "skip: cd .. (the end of cd web)",
+      "run rookery: uv add httpx",
+    ]);
+  });
+
+  it("counts each folder of a cd that goes down more than 1 at once", () => {
+    const plan = buildPlan(python({ id: "a", steps: [{ items: ["$ cd web/src\ncd ..\nuv add one\ncd ..\nuv add two"] }] }));
+    expect(lines(plan)).toEqual([
+      "skip: cd web/src (a folder the rebuild doesn't follow)",
+      "skip: cd .. (still inside cd web/src)",
+      "skip: uv add one (inside cd web/src)",
+      "skip: cd .. (the end of cd web/src)",
+      "run rookery: uv add two",
+    ]);
+  });
+
+  it.each(["/tmp", "~/notes", "-", "../other", "web/../..", ".hidden", "./web"])("skips to the step's end after cd %s, whose depth it can't count", (target) => {
+    const plan = buildPlan(python({ id: "a", steps: [{ items: [`$ cd ${target}\ncd ..\nuv add one\ncd ..\ncd ..\nuv add two`] }, { items: ["$ uv add three"] }] }));
+    expect(lines(plan).filter((line) => line.startsWith("run"))).toEqual(["run rookery: uv add three"]);
+  });
+
+  it("stays lost after a cd .. with nothing to end, whatever comes after it in the step", () => {
+    const plan = buildPlan(python({ id: "a", steps: [{ items: ["$ cd ..\ncd ..\nuv add one\ncd rookery\nuv add two"] }, { items: ["$ uv add three"] }] }));
+    expect(lines(plan).filter((line) => line.startsWith("run"))).toEqual(["run rookery: uv add three"]);
+  });
+
   it("ends such a span at a cd to a repo, and at the step's end, across fences", () => {
     const plan = buildPlan(python({ id: "a", steps: [{ items: ["$ cd web", "$ uv add one", "$ cd ~/dev/rookery\nuv add two\ncd web"] }, { items: ["$ uv add three"] }] }));
     expect(lines(plan)).toEqual([

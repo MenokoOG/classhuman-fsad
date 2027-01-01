@@ -30,7 +30,9 @@ export function SiteFooter() {
           <UnitErrorBoundary unit="offline">
             <OfflineStatus />
           </UnitErrorBoundary>
-          <TrainerNotesToggle />
+          <UnitErrorBoundary unit="trainer-notes">
+            <TrainerNotesToggle />
+          </UnitErrorBoundary>
         </div>
       </div>
     </footer>
