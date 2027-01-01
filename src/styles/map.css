@@ -1,0 +1,51 @@
+/* The flight map. A row is a list of stops, and a stop is a link: a round badge and a label.
+   Below 640 px a row runs down the page in columns, so 65 stops aren't 1 tall column.
+   From 640 px a row runs across the page, with the labels below and above by turns.
+   Nothing is measured by a script. --c-line and --c-fill come from the stop's stage class. */
+.flight-map { margin: 18px 0 6px; }
+.map-row { margin-bottom: 14px; }
+.map-row-title { margin: 0 0 2px; font-family: var(--font-body); font-size: 13px; font-weight: 600; color: var(--mute); }
+
+/* The top padding leaves room for a focus ring. The clip path cuts the line that would run up
+   out of the first stop of a later column, and lets a focus ring show on the other 3 sides. */
+.map-stops { margin: 0; padding: 6px 0 0; list-style: none; column-width: 130px; column-gap: 12px; clip-path: inset(0 -8px -8px -8px); }
+.map-stop { position: relative; break-inside: avoid; }
+
+/* The line to a stop, from the stop before it, in this stop's own color. */
+.map-stop::before { content: ""; position: absolute; left: 13px; top: -22px; width: 8px; height: 44px; border-radius: 4px; background: var(--c-line); pointer-events: none; }
+.map-stop:first-child::before { display: none; }
+
+.map-link { position: relative; display: flex; align-items: center; gap: 10px; min-height: 44px; border-radius: 10px; text-decoration: none; }
+.map-badge {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 4px solid var(--c-line);
+  border-radius: 50%;
+  background: var(--bg);
+  font-weight: 800;
+  font-size: 12px;
+  line-height: 1;
+}
+.map-badge-small { font-size: 10px; letter-spacing: -0.02em; }
+.map-label { font-weight: 600; font-size: 13px; line-height: 1.2; }
+.map-link:hover .map-label { text-decoration: underline; }
+
+/* A done stop: the mark comes first in the link, so the badge that follows it can be filled in. */
+.done-mark ~ .map-badge { border-color: var(--c-fill); background: var(--c-fill); color: var(--on-fill); }
+.map-link .done-mark { position: absolute; z-index: 2; left: 22px; top: 0; width: 16px; height: 16px; }
+
+@media (min-width: 640px) {
+  .map-stops { display: flex; padding: 0; column-width: auto; clip-path: none; }
+  .map-stop { flex: 1 1 0; }
+  .map-stop::before { left: -50%; top: 39px; width: 100%; height: 8px; }
+  .map-link { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 26px 34px 26px; justify-items: center; gap: 0; }
+  .map-badge { grid-row: 2; }
+  .map-label { grid-row: 3; align-self: start; margin-top: 5px; white-space: nowrap; }
+  .map-stop:nth-child(even) .map-label { grid-row: 1; align-self: end; margin: 0 0 5px; }
+  .map-link .done-mark { left: calc(50% + 5px); top: 21px; }
+}

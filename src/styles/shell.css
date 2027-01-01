@@ -1,0 +1,110 @@
+/* Shell styles: the header, the footer, the lesson strip, the done mark, the problem finder,
+   the offline status, the trainer notes switch, the update prompt and a failed unit's notice.
+   Every color comes from tokens.css or stages.css. --c-line and --c-fill come from a stage class. */
+
+/* The header. */
+.site-header { padding-inline: max(5vw, 16px); border-bottom: 1px solid var(--line); background: var(--bg); }
+.site-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; }
+.site-name { display: inline-flex; align-items: center; min-height: 44px; font-family: var(--font-display); font-weight: 700; font-size: 18px; text-decoration: none; }
+.site-links { display: flex; flex-wrap: wrap; gap: 0 4px; margin: 0 -10px; padding: 0; list-style: none; }
+.site-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; border-radius: 8px; font-weight: 600; font-size: 15px; text-decoration: none; }
+.site-name:hover, .site-links a:hover { text-decoration: underline; }
+.site-links a[aria-current="page"] { font-weight: 800; text-decoration: underline; text-decoration-thickness: 3px; }
+
+/* The lesson strip. It scrolls sideways and never wraps. */
+.lesson-nav { border-block: 1px solid var(--line); background: var(--bg); }
+.lesson-nav-list { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; margin: 0; padding: 12px max(5vw, 16px); list-style: none; scrollbar-width: thin; }
+.lesson-nav-list > li { flex: none; }
+.lesson-nav-link { position: relative; display: flex; min-height: 44px; border-radius: 22px; text-decoration: none; }
+.lesson-nav-text {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border: 2px solid var(--c-line);
+  border-radius: 22px;
+  background: color-mix(in oklab, var(--c-line) var(--tint), var(--bg));
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.lesson-nav-link:hover .lesson-nav-text { text-decoration: underline; }
+/* A done lesson: the mark comes first in the link, so the words that follow it can be filled in. */
+.done-mark ~ .lesson-nav-text { padding-left: 34px; border-color: var(--c-fill); background: var(--c-fill); color: var(--on-fill); }
+.lesson-nav-link[aria-current="page"] .lesson-nav-text { border-color: var(--ink); font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; }
+.lesson-nav-link .done-mark { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); }
+@media (min-width: 900px) {
+  .lesson-nav { position: sticky; top: 0; z-index: 2; }
+  /* Keep a target that is scrolled to, or focused, clear of the strip. */
+  html:has(.lesson-nav) { scroll-padding-top: 96px; }
+}
+
+/* The done mark: a disc in the text color with a check in the page color, so it shows on a tint and on a fill. */
+.done-mark { flex: none; width: 18px; height: 18px; fill: var(--ink); }
+.done-mark path { fill: none; stroke: var(--bg); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The problem finder. */
+.finder-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.finder-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 2px solid var(--c-line);
+  border-radius: 22px;
+  background: color-mix(in oklab, var(--c-line) var(--tint), var(--bg));
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: start;
+  cursor: pointer;
+}
+.finder-chip[aria-pressed="true"] { border-color: var(--c-fill); background: var(--c-fill); color: var(--on-fill); }
+/* A picked chip also gets a check, drawn from 2 borders, so the pick doesn't rest on color. */
+.finder-chip[aria-pressed="true"]::before { content: ""; flex: none; width: 11px; height: 6px; margin-top: -3px; border-left: 2px solid; border-bottom: 2px solid; transform: rotate(-45deg); }
+.finder-results { margin-top: 12px; }
+.finder-question { margin: 24px 0 10px; font-size: 20px; }
+.finder-hits { display: grid; gap: 8px; }
+.finder-hit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 8px 24px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--bg);
+  box-shadow: inset 0 -3px var(--c-line);
+}
+.finder-hit-title { display: block; }
+.finder-hit-lesson { margin-top: 2px; font-size: 14px; }
+.finder-hit-lesson a { display: inline-block; min-height: 24px; line-height: 24px; }
+.finder-hit-blurb { max-width: 70ch; }
+@media (max-width: 600px) {
+  .finder-hit { grid-template-columns: minmax(0, 1fr); }
+}
+/* With scripts off, the page lists every situation, and the chips would do nothing. */
+@media (scripting: none) {
+  .finder-chips { display: none; }
+}
+/* With scripts on, show the first situation alone until the script has taken over, so the page doesn't jump. */
+@media (scripting: enabled) {
+  .finder:not(.finder-live) .finder-situation:not(:first-child) { display: none; }
+  .finder:not(.finder-live) .finder-question { display: none; }
+}
+
+/* The footer. */
+.site-footer { padding: 22px max(5vw, 16px) 30px; border-top: 1px solid var(--line); background: var(--alt); font-size: 15px; }
+.site-footer-parts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 48px; }
+.site-footer p { margin: 0 0 4px; }
+.site-footer a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.offline-status { min-height: 1.6em; }
+.notes-toggle { min-height: 44px; margin-top: 6px; padding: 0 16px; border: 2px solid var(--ink); border-radius: 8px; background: var(--bg); color: var(--ink); font-weight: 600; font-size: 14px; cursor: pointer; }
+.notes-toggle[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+/* The update prompt. It takes no room until a new version waits. */
+.update-prompt p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; max-width: none; margin: 0; padding: 12px max(5vw, 16px); border-bottom: 3px solid var(--ink); background: var(--alt); font-weight: 600; }
+.update-prompt button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--ink); color: var(--bg); font-weight: 800; cursor: pointer; }
+
+/* What a unit shows in its own place when it fails. */
+.unit-failure { margin: 16px 0; padding: 12px 16px; border: 1px solid var(--note-warn-line); border-left-width: 6px; border-radius: 8px; background: var(--note-warn); font-weight: 600; }
+.unit-failure p { margin: 0; }
