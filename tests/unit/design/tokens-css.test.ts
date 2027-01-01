@@ -70,8 +70,8 @@ describe("tokens.css", () => {
   });
 
   it("names the 3 font families the layout loads", () => {
-    expect(valueOf(sheet, ":root", "light", "--font-display")).toMatch(/^"Chakra Petch", Figtree, /);
-    expect(valueOf(sheet, ":root", "light", "--font-body")).toMatch(/^Figtree, /);
+    expect(valueOf(sheet, ":root", "light", "--font-display")).toMatch(/^"Chakra Petch", "Chakra Petch Fallback", Figtree, /);
+    expect(valueOf(sheet, ":root", "light", "--font-body")).toMatch(/^Figtree, "Figtree Fallback", /);
     expect(valueOf(sheet, ":root", "light", "--font-mono")).toMatch(/^"JetBrains Mono", /);
   });
 });

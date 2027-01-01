@@ -20,7 +20,7 @@ The site follows the pattern of classHuman AI's Outpost 9 course site. Its ADR 0
 
 ### Content Security Policy by hash, in a meta tag
 
-`scripts/add-csp-hashes.mjs` runs after `next build`. For each HTML file in `out/` it hashes every inline script with SHA-256 and writes this policy right after the charset tag, ahead of every script:
+`scripts/add-csp-hashes.mjs` runs after `next build` and the font preloads. For each HTML file in `out/` it hashes every inline script with SHA-256 and writes this policy right after the charset tag, ahead of every script:
 
 ```
 default-src 'self';
@@ -60,6 +60,15 @@ Code samples in the visible HTML can't trip the check, because React and highlig
 ### A script made of tested functions
 
 Outpost 9's policy script does its work when it's imported, so a test can't load it without a built `out/`. Here the file exports `policyFor(hashes)`, `inlineScriptHashes(html)`, `findInlineStyle(html)` and `addPolicy(html)`, plus a `main()` that walks `out/`. `main()` runs only when the file is the script Node was started with. `scripts/build-service-worker.mjs` has the same shape. Unit tests feed both hand-made pages and folders.
+
+### Font preloads and fallback faces
+
+The page used to draw in a system font and then move when the real fonts arrived. The browser tests measured a layout shift of up to 0.285 on lesson pages, and the limit is 0.1. 2 changes fix it:
+
+- `src/styles/fonts.css` adds a fallback face for each text font: Arial, sized so a line of text takes the same width as in the real font.
+- `scripts/add-font-preloads.mjs` runs right after `next build` and adds a preload link for 3 font files to each page: Figtree 400, Figtree 600 and Chakra Petch 700. The build fails if 1 of them has no file, or more than 1.
+
+The links point at the site's own files, so the policy needs no change.
 
 ### A hand-written service worker
 
@@ -101,7 +110,7 @@ Full isolation needs a custom domain. The owner chose the project site address f
 
 ## Consequences
 
-- The build is 3 steps in a fixed order: `next build`, the policy, the service worker. `npm run build` runs all 3. The worker must be last, because it records the hash of each finished page.
+- The build is 4 steps in a fixed order: `next build`, the font preloads, the policy, the service worker. `npm run build` runs all 4. The worker must be last, because it records the hash of each finished page.
 - Any new inline style, or a library that needs `eval`, breaks the build or the hardening test. That's intended. Next.js's built-in 404 page has inline styles, so the app must ship its own `not-found` page.
 - A change to how Next.js writes inline scripts or the charset tag could break the hash step. The build stops with the page's name when that happens, and the hardening test loads every page type.
 - The first visit downloads the whole course in the background. After that the course opens with no network.

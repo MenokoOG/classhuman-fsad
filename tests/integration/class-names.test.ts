@@ -20,7 +20,7 @@ const UNITS: readonly Unit[] = [
   { name: "progress", folders: ["src/components/progress"], sheets: ["progress.css"] },
 ];
 /** The sheets every unit builds on. Only these define a shared class. */
-const BASE_SHEETS = ["tokens.css", "stages.css", "base.css"];
+const BASE_SHEETS = ["fonts.css", "tokens.css", "stages.css", "base.css"];
 /** Folders that belong to no sheet: the drawings, and the providers, which draw nothing. */
 const OTHER_FOLDERS = ["src/design", "src/components/providers"];
 
@@ -89,7 +89,7 @@ describe("the shared class names", () => {
   it("are the ones the base sheets define, and nothing else is defined there", () => {
     expect([...definedIn(["base.css"])].sort()).toEqual([...SHARED_NAMES].sort());
     expect([...definedIn(["stages.css"])].sort()).toEqual([...STAGE_CLASSES].sort());
-    expect([...definedIn(["tokens.css"])]).toEqual([]);
+    expect([...definedIn(["fonts.css", "tokens.css"])]).toEqual([]);
   });
 
   it("are each used by some markup", () => {
