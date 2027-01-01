@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { SITE_NAME } from "@/lib/site-config";
 
-// A placeholder so the config can be checked with a real build. Plan step 5.1 replaces it.
+// A placeholder so the config can be checked with a real build. The real layout replaces it when the pages are built.
 export const metadata: Metadata = { title: SITE_NAME };
 
 export default function RootLayout({ children }: { readonly children: ReactNode }) {
