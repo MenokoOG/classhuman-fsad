@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { Pager } from "@/app/_parts/pager";
-import { pageDom, texts } from "./support/render-page";
+import { pageDom, texts } from "../support/render-page";
 
 const previous = { href: "/lessons/setup/", name: "0 Setup in bash" };
 const next = { href: "/lessons/m2/", name: "2 Loop and tools" };

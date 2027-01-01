@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import LessonPage, { dynamicParams, generateMetadata, generateStaticParams } from "@/app/lessons/[lessonId]/page";
-import { course, headingLevels, headingsInOrder, hrefs, lessons, pageDom, pageMarkup, plain, textOf, texts } from "./support/render-page";
+import { course, headingLevels, headingsInOrder, hrefs, lessons, pageDom, pageMarkup, plain, textOf, texts } from "../support/render-page";
 
 const params = (lessonId: string) => ({ params: Promise.resolve({ lessonId }) });
 const markup = async (lessonId: string): Promise<string> => pageMarkup(await LessonPage(params(lessonId)));

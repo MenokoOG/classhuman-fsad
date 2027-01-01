@@ -1,11 +1,10 @@
-// @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import ExamMapsPage, { metadata } from "@/app/exam-maps/page";
 import { ExamSections } from "@/app/_parts/exam-sections";
 import type { Block } from "@/content/types";
-import { appSources } from "./support/app-sources";
-import { course, headingLevels, headingsInOrder, hrefs, pageDom, textOf, texts } from "./support/render-page";
+import { appSources } from "../support/app-sources";
+import { course, headingLevels, headingsInOrder, hrefs, pageDom, textOf, texts } from "../support/render-page";
 
 const page = pageDom(<ExamMapsPage />);
 const source = course.pages["exam-maps"];

@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import AboutPage, { metadata as aboutMetadata } from "@/app/about/page";
 import FinderPage, { metadata as finderMetadata } from "@/app/find/page";
 import TestedPage, { metadata as testedMetadata } from "@/app/tested/page";
-import { course, headingLevels, headingsInOrder, hrefs, pageDom, plain, textOf, texts } from "./support/render-page";
+import { course, headingLevels, headingsInOrder, hrefs, pageDom, plain, textOf, texts } from "../support/render-page";
 
 describe("the finder page", () => {
   const page = pageDom(<FinderPage />);

@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import HomePage from "@/app/page";
-import { course, headingLevels, headingsInOrder, hrefs, lessons, pageDom, pageMarkup, plain, textOf, texts } from "./support/render-page";
+import { course, headingLevels, headingsInOrder, hrefs, lessons, pageDom, pageMarkup, plain, textOf, texts } from "../support/render-page";
 
 const html = pageMarkup(<HomePage />);
 const page = pageDom(<HomePage />);

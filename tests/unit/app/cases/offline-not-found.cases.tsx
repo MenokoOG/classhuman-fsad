@@ -1,8 +1,7 @@
-// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import NotFound, { metadata as notFoundMetadata } from "@/app/not-found";
 import OfflinePage, { metadata as offlineMetadata } from "@/app/offline/page";
-import { headingLevels, hrefs, pageDom, texts } from "./support/render-page";
+import { headingLevels, hrefs, pageDom, texts } from "../support/render-page";
 
 describe("the offline page", () => {
   const page = pageDom(<OfflinePage />);
