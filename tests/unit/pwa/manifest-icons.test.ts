@@ -43,7 +43,7 @@ function readPngHeader(file: string): { width: number; height: number } {
 }
 
 describe("the manifest fields", () => {
-  it("has exactly the fields the spec lists", () => {
+  it("has exactly these 11 fields", () => {
     expect(Object.keys(readManifest()).sort()).toEqual(
       ["background_color", "description", "display", "icons", "id", "lang", "name", "scope", "short_name", "start_url", "theme_color"].sort(),
     );

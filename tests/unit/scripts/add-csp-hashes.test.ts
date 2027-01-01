@@ -60,6 +60,27 @@ describe("inlineScriptHashes", () => {
     expect(csp.inlineScriptHashes(html)).toEqual([sha("one()"), sha("two()")]);
   });
 
+  it.each([
+    ["a tag in capitals", "<SCRIPT>a()</SCRIPT>", ["a()"]],
+    ["a closing tag with a space before its end", "<script>a()</script >", ["a()"]],
+    ["a closing tag in capitals on a new line", "<script>a()</Script\n>", ["a()"]],
+    ["a double-quoted attribute value that holds >", '<script data-x="a>b">c()</script>', ["c()"]],
+    ["a single-quoted attribute value that holds >", "<script data-x='a>b'>c()</script>", ["c()"]],
+    ["an attribute value that holds the text src=", '<script data-x=" src=1">d()</script>', ["d()"]],
+    ["an attribute whose name only ends in src", '<script data-src="/x.js">e()</script>', ["e()"]],
+  ])("hashes the text the browser would run: %s", (_name, body, codes) => {
+    expect(csp.inlineScriptHashes(page(body))).toEqual(codes.map(sha));
+  });
+
+  it.each([
+    ["src in capitals", '<script SRC="/x.js"></script>'],
+    ["src with spaces around the equals sign", '<script src = "/x.js"></script>'],
+    ["src after another attribute, on a new line", '<script async=""\nsrc="/x.js"></script>'],
+    ["src with no value", "<script src></script>"],
+  ])("gives no hash to a script with %s", (_name, body) => {
+    expect(csp.inlineScriptHashes(page(body))).toEqual([]);
+  });
+
   it("does not take escaped script tags in visible text for a script", () => {
     expect(csp.inlineScriptHashes(page("<pre><code>&lt;script&gt;alert(1)&lt;/script&gt;</code></pre>"))).toEqual([]);
   });
@@ -94,6 +115,18 @@ describe("findInlineStyle", () => {
 
   it("ignores the text inside a script that has attributes, in any letter case", () => {
     expect(csp.findInlineStyle(page('<SCRIPT type="application/json">{"html":"<p style=\'a\'>"}</SCRIPT>'))).toBeNull();
+  });
+
+  it.each([
+    ["<SCRIPT>a()</SCRIPT>", "a()"],
+    ["<script>a()</script >", "a()"],
+    ['<script data-x="a>b">c()</script>', "c()"],
+    ['<Script type="application/json">{"html":"<p style=\'a\'>"}</Script>', '{"html":"<p style=\'a\'>"}'],
+  ])("leaves out of the style scan only text that gets a hash: %s", (script, code) => {
+    const html = page(`${script}<p style="x">y</p>`);
+    expect(csp.findInlineStyle(page(script))).toBeNull();
+    expect(csp.findInlineStyle(html)).toBe(' style="');
+    expect(csp.inlineScriptHashes(html)).toEqual([sha(code)]);
   });
 
   it("still finds a style attribute that sits between 2 scripts", () => {

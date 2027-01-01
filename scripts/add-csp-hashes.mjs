@@ -14,9 +14,16 @@ import { fileURLToPath } from "node:url";
 import { isInvokedDirectly } from "./smoke-check.mjs";
 
 const ROOT = resolve(fileURLToPath(new URL("../out", import.meta.url)));
-const INLINE_SCRIPT = /<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g;
-/** Any script element, with or without src. Its text is data the hashes cover, not markup. */
-const ANY_SCRIPT = /<script[\s>][\s\S]*?<\/script\s*>/gi;
+/**
+ * A script element, read the way a browser reads one: tag names in any letter case, a quoted
+ * attribute value that may hold ">", and a closing tag that may hold white space. Group 1 is
+ * the attributes and group 2 is the text. The hashes and the style scan both use this one
+ * pattern, so the scan can't leave out a script that gets no hash.
+ */
+const SCRIPT = /<script((?:\s(?:[^>"']|"[^"]*"|'[^']*')*)?)>([\s\S]*?)<\/script\s*>/gi;
+const QUOTED = /"[^"]*"|'[^']*'/g;
+/** A src attribute, once the quoted values are gone. With one, the browser loads the file and never runs the text. */
+const SRC = /\ssrc(?=[\s=]|$)/i;
 /** A style element, or a style attribute in either kind of quotes. */
 const INLINE_STYLE = /<style[\s>]|\sstyle\s*=\s*["']/i;
 const CHARSET = '<meta charSet="utf-8"/>';
@@ -52,7 +59,8 @@ export function policyFor(hashes) {
  * @returns {string[]}
  */
 export function inlineScriptHashes(html) {
-  return [...new Set([...html.matchAll(INLINE_SCRIPT)].map((match) => createHash("sha256").update(match[1], "utf8").digest("base64")))];
+  const inline = [...html.matchAll(SCRIPT)].filter((match) => !SRC.test(match[1].replace(QUOTED, "")));
+  return [...new Set(inline.map((match) => createHash("sha256").update(match[2], "utf8").digest("base64")))];
 }
 
 /**
@@ -65,7 +73,7 @@ export function inlineScriptHashes(html) {
  * @returns {string | null} The text that matched, or null when the page is clean.
  */
 export function findInlineStyle(html) {
-  return INLINE_STYLE.exec(html.replace(ANY_SCRIPT, ""))?.[0] ?? null;
+  return INLINE_STYLE.exec(html.replace(SCRIPT, ""))?.[0] ?? null;
 }
 
 /**
