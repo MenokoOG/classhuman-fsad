@@ -3,7 +3,7 @@ import { sortProgress, type ProgressState } from "@/progress/progress-types";
 export type JsonValue = string | number | boolean | null | readonly JsonValue[] | { readonly [key: string]: JsonValue };
 
 /**
- * JSON with object keys sorted by code point and no whitespace, so equal
+ * JSON with object keys sorted by UTF-16 code unit and no whitespace, so equal
  * values always give the same text. Arrays keep their order.
  *
  * @throws RangeError on a number JSON cannot carry.

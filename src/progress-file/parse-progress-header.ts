@@ -1,4 +1,4 @@
-import { ISO_TIMESTAMP, SEMVER, SLUG } from "@/progress/validate-progress-state";
+import { isCourseId, isIsoTimestamp, isVersion } from "@/progress/validate-progress-state";
 import { fileErrors, type ProgressFileError } from "./progress-file-errors";
 import { CHECKSUM, FILE_FORMAT, FILE_FORMAT_VERSION, HEADER_FENCE, HEADER_KEYS, type HeaderKey } from "./progress-file-format";
 
@@ -17,14 +17,17 @@ export type HeaderResult =
   | { readonly ok: true; readonly header: ProgressFileHeader }
   | { readonly ok: false; readonly error: ProgressFileError };
 
-const VALUE_RULES: Readonly<Record<HeaderKey, { readonly pattern: RegExp; readonly words: string }>> = {
-  format: { pattern: /^.*$/, words: "the format name" },
-  formatVersion: { pattern: /^.*$/, words: "the format version" },
-  courseId: { pattern: SLUG, words: "the course ID" },
-  courseVersion: { pattern: SEMVER, words: "the course version, like 1.2.3" },
-  appVersion: { pattern: SEMVER, words: "the app version, like 1.2.3" },
-  exportedAt: { pattern: ISO_TIMESTAMP, words: "the export time" },
-  checksum: { pattern: CHECKSUM, words: "the checksum" },
+const any = (): boolean => true;
+
+/** What each value must be. The format name and version are judged by their own checks, with their own errors. */
+const VALUE_RULES: Readonly<Record<HeaderKey, { readonly fits: (value: string) => boolean; readonly words: string }>> = {
+  format: { fits: any, words: "the format name" },
+  formatVersion: { fits: any, words: "the format version" },
+  courseId: { fits: isCourseId, words: "the course ID" },
+  courseVersion: { fits: isVersion, words: "the course version, like 1.2.3" },
+  appVersion: { fits: isVersion, words: "the app version, like 1.2.3" },
+  exportedAt: { fits: isIsoTimestamp, words: "the export time" },
+  checksum: { fits: (value) => CHECKSUM.test(value), words: "the checksum" },
 };
 
 /**
@@ -41,13 +44,13 @@ export function parseProgressHeader(lines: readonly string[]): HeaderResult {
     const lineNumber = position + 2;
     const line = lines[position + 1];
     if (line === undefined) return fail(fileErrors.noHeader());
-    const { pattern, words } = VALUE_RULES[key];
+    const { fits, words } = VALUE_RULES[key];
     const prefix = `${key}: `;
     if (!line.startsWith(prefix)) return fail(fileErrors.badHeader(lineNumber, `"${key}", ${words}`));
     const value = line.slice(prefix.length);
     if (key === "format" && value !== FILE_FORMAT) return fail(fileErrors.wrongFormat(value));
     if (key === "formatVersion" && value !== FILE_FORMAT_VERSION) return fail(fileErrors.unsupportedVersion(value));
-    if (!pattern.test(value)) return fail(fileErrors.badHeader(lineNumber, `"${key}", ${words}`));
+    if (!fits(value)) return fail(fileErrors.badHeader(lineNumber, `"${key}", ${words}`));
     values.set(key, value);
   }
   const closing = HEADER_KEYS.length + 1;

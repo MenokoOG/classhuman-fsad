@@ -11,6 +11,10 @@ describe("canonicalJson", () => {
     expect(canonicalJson({ one: 1, two: 2, three: 3 })).toBe(canonicalJson({ three: 3, two: 2, one: 1 }));
   });
 
+  it("sorts keys by UTF-16 code unit, so a key past the BMP comes before U+FF5E", () => {
+    expect(canonicalJson({ "\uFF5E": 2, "\u{1F600}": 1, z: 3 })).toBe('{"z":3,"\u{1F600}":1,"\uFF5E":2}');
+  });
+
   it("keeps array order", () => {
     expect(canonicalJson([3, 1, 2])).toBe("[3,1,2]");
   });

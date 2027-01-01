@@ -50,11 +50,21 @@ describe("progress file errors", () => {
     expect(await codeOf(good.replace("courseId: test-course", "courseId: Test Course"))).toBe("BAD_HEADER");
     expect(await codeOf(good.replace("courseVersion: 1.0.0", "courseVersion: latest"))).toBe("BAD_HEADER");
     expect(await codeOf(good.replace("exportedAt: 2026-12-31T18:04:05.000Z", "exportedAt: today"))).toBe("BAD_HEADER");
+    expect(await codeOf(good.replace("courseId: test-course", `courseId: ${"a".repeat(65)}`))).toBe("BAD_HEADER");
+    expect(await codeOf(good.replace("courseVersion: 1.0.0", `courseVersion: 1.0.${"0".repeat(30)}`))).toBe("BAD_HEADER");
+    expect(await codeOf(good.replace("appVersion: 0.1.0", `appVersion: 0.1.${"0".repeat(200_000)}`))).toBe("BAD_HEADER");
     expect(await codeOf(good.replace(/checksum: sha256:[0-9a-f]{4}/, "checksum: sha256:XXXX"))).toBe("BAD_HEADER");
     expect(await codeOf(good.replace("format: fsad-progress", "kind: fsad-progress"))).toBe("BAD_HEADER");
     expect((await errorOf(good.replace("---\n\n# classHuman", "extra: 1\n---\n\n# classHuman"))).message).toContain(
       'Line 9 should hold the closing "---" line',
     );
+  });
+
+  it("BAD_HEADER: an export time that has the right shape and is no real time", async () => {
+    const at = "exportedAt: 2026-12-31T18:04:05.000Z";
+    expect((await errorOf(good.replace(at, "exportedAt: 2026-99-99T99:99:99.999Z"))).message).toBe('The header of this file is damaged. Line 7 should hold "exportedAt", the export time.');
+    expect(await codeOf(good.replace(at, "exportedAt: 2026-02-31T00:00:00.000Z"))).toBe("BAD_HEADER");
+    expect((await parse(good.replace(at, "exportedAt: 2028-02-29T00:00:00.000Z"))).ok).toBe(true);
   });
 
   it("WRONG_FORMAT: the format name is something else", async () => {
@@ -103,6 +113,11 @@ describe("progress file errors", () => {
     expect(await codeOf(good.replace("- cap\n", "- cap \n"))).toBe("BAD_SECTION");
     expect(await codeOf(`${good}Thanks for reading.\n`)).toBe("BAD_SECTION");
     expect(await codeOf(good.replace("- cap\n", "> a late note\n"))).toBe("BAD_SECTION");
+    expect(await codeOf(good.replace("\n\n## Completed lessons", "\n \n## Completed lessons"))).toBe("BAD_SECTION");
+    expect(await codeOf(good.replace("\n\n## Completed lessons", "\n\t\n## Completed lessons"))).toBe("BAD_SECTION");
+    expect(await codeOf(good.replace("\n\n## Completed lessons", "\n>\n\n## Completed lessons"))).toBe("BAD_SECTION");
+    expect(await codeOf(good.replace("\n\n## Completed lessons", "\n>no space\n\n## Completed lessons"))).toBe("BAD_SECTION");
+    expect((await parse(good.replace("\n\n## Completed lessons", "\n> one more note\n\n## Completed lessons"))).ok).toBe(true);
   });
 
   it("BAD_SECTION: a section that is missing, extra or out of order", async () => {
@@ -180,7 +195,7 @@ describe("progress file errors", () => {
   });
 });
 
-describe("the order of the import checks (spec 5.3)", () => {
+describe("the order of the import checks", () => {
   it("1 before 2: a file that is too large and not text is TOO_LARGE", async () => {
     expect(await codeOf(new Uint8Array(MAX_FILE_BYTES + 1).fill(0xff))).toBe("TOO_LARGE");
   });
