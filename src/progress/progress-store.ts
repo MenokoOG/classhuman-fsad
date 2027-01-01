@@ -1,19 +1,22 @@
-import { emptyProgress, PROGRESS_STORAGE_KEY, sortProgress, type ProgressList, type ProgressState } from "./progress-types";
+import { emptyProgress, PROGRESS_FORMAT_VERSION, PROGRESS_STORAGE_KEY, type ProgressList, type ProgressState } from "./progress-types";
 import { toggleItem } from "./toggle-item";
 import { validateProgressState } from "./validate-progress-state";
 
 /**
  * Keeps progress in memory and in browser storage under one versioned key.
- * Every read from storage is validated as untrusted input. A save that fails
- * is reported in the snapshot and the state stays in memory, so the student
- * can still export it. The store reads, writes and removes only its own key.
+ * Every read from storage is validated as untrusted input, and nothing is
+ * written that the next read would refuse. A save that fails is reported in
+ * the snapshot and the state stays in memory, so the student can still export
+ * it. That lasts until the next load(): a write from another tab makes this
+ * one read storage again, the last write wins, and the unsaved change and its
+ * notice go. The store reads, writes and removes only its own key.
  */
 
 export type { ProgressList };
 
 export type StorageFailure = "quota" | "disabled" | "unknown";
 
-/** A stored item longer than this is not parsed. A full 1.0 state is about 8,000 characters. */
+/** A stored item longer than this is not parsed, and a state that would be longer is not written. A full 1.0 state is about 8,000 characters. */
 export const MAX_STORED_CHARACTERS = 262_144;
 
 export interface ProgressSnapshot {
@@ -40,7 +43,7 @@ export interface ProgressStore {
   load(): void;
   /** Tick or untick one box. A call that changes nothing writes nothing. Throws a RangeError for an id that could not be read back. */
   setItem(list: ProgressList, id: string, done: boolean): void;
-  /** Swap in a whole state, for example from an imported file. */
+  /** Swap in a whole state, for example from an imported file. Only its 3 lists are used. Throws a RangeError for a state that could not be read back. */
   replace(state: ProgressState): void;
   /** Remove this site's progress key and start empty. */
   reset(): void;
@@ -69,8 +72,11 @@ function readStored(raw: string, courseId: string): ProgressState | null {
 
 export function createProgressStore(options: ProgressStoreOptions): ProgressStore {
   const { courseId, courseVersion } = options;
+  // A store whose own course id or version fails the check could never read back what it saves.
+  const own = validateProgressState(emptyProgress(courseId, courseVersion));
+  if (!own.ok) throw new RangeError(`A progress store can't be made for this course: ${own.problem}`);
   const listeners = new Set<() => void>();
-  let current: ProgressSnapshot = { state: emptyProgress(courseId, courseVersion), saveFailure: null, unreadable: false };
+  let current: ProgressSnapshot = { state: own.state, saveFailure: null, unreadable: false };
 
   const publish = (next: ProgressSnapshot): void => {
     current = next;
@@ -89,10 +95,15 @@ export function createProgressStore(options: ProgressStoreOptions): ProgressStor
     }
   };
 
+  /** Write the 3 lists under this store's own course and version. Only the 6 fields are written, and only a state load() would accept. */
   const save = (state: ProgressState): void => {
-    const stamped = sortProgress({ ...state, courseId, courseVersion });
-    const saveFailure = withStorage((storage) => storage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(stamped)));
-    publish({ state: stamped, saveFailure, unreadable: false });
+    const { completedLessons, doneSteps, metCriteria } = state;
+    const checked = validateProgressState({ formatVersion: PROGRESS_FORMAT_VERSION, courseId, courseVersion, completedLessons, doneSteps, metCriteria });
+    if (!checked.ok) throw new RangeError(`Progress that could not be read back is not saved: ${checked.problem}`);
+    const text = JSON.stringify(checked.state);
+    // Valid lists can still add up to more than load() reads. That is a failed save, and storage keeps what it had.
+    const saveFailure = text.length > MAX_STORED_CHARACTERS ? "quota" : withStorage((storage) => storage.setItem(PROGRESS_STORAGE_KEY, text));
+    publish({ state: checked.state, saveFailure, unreadable: false });
   };
 
   const load = (): void => {

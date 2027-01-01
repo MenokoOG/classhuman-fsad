@@ -2,9 +2,13 @@ import { describe, expect, it } from "vitest";
 import { emptyProgress, isEmptyProgress, PROGRESS_FORMAT_VERSION, PROGRESS_LISTS, sortProgress } from "@/progress/progress-types";
 import {
   ISO_TIMESTAMP,
+  isCourseId,
+  isIsoTimestamp,
   isItemId,
+  isVersion,
   MAX_ID_LENGTH,
   MAX_LIST_ITEMS,
+  MAX_VERSION_LENGTH,
   SEMVER,
   SLUG,
   validateProgressState,
@@ -46,6 +50,9 @@ describe("validateProgressState", () => {
     ["a class instance", new Date()],
     ["a missing key", { formatVersion: 1, courseId: "c", courseVersion: "1.0.0", completedLessons: [], doneSteps: [] }],
     ["an extra key", { ...EMPTY, labs: [] }],
+    ["an array that carries the 6 keys", Object.assign([], EMPTY)],
+    ["a class instance that carries the 6 keys", Object.assign(new (class Holder {})(), EMPTY)],
+    ["an object with no prototype that carries the 6 keys", Object.assign(Object.create(null) as object, EMPTY)],
     ["an Outpost 9 state", { formatVersion: 1, courseId: "c", courseVersion: "1.0.0", completedLessons: [], quizResults: [] }],
   ])("rejects %s", (_name, value) => {
     expect(problem(value)).toContain("exactly the keys");
@@ -79,6 +86,15 @@ describe("validateProgressState", () => {
     expect(problem({ ...EMPTY, completedLessons: ["a".repeat(MAX_ID_LENGTH + 1)] })).toContain("completedLessons[0]");
   });
 
+  it("rejects a course id over 64 characters and a version over 32", () => {
+    expect(MAX_VERSION_LENGTH).toBe(32);
+    expect(problem({ ...EMPTY, courseId: "a".repeat(MAX_ID_LENGTH) })).toBe("ok");
+    expect(problem({ ...EMPTY, courseId: "a".repeat(MAX_ID_LENGTH + 1) })).toBe("courseId must be a lowercase slug of at most 64 characters");
+    expect(problem({ ...EMPTY, courseVersion: `1.0.${"0".repeat(MAX_VERSION_LENGTH - 4)}` })).toBe("ok");
+    expect(problem({ ...EMPTY, courseVersion: `1.0.${"0".repeat(MAX_VERSION_LENGTH - 3)}` })).toBe("courseVersion must look like 1.2.3, in at most 32 characters");
+    expect(problem({ ...EMPTY, courseVersion: `1.0.${"0".repeat(200_000)}` })).toContain("courseVersion");
+  });
+
   it("never echoes a stored value that is not a slug", () => {
     expect(problem({ ...EMPTY, doneSteps: ["<img onerror=x>"] })).not.toContain("<img");
   });
@@ -90,6 +106,32 @@ describe("id and header patterns", () => {
     expect(isItemId("a".repeat(65))).toBe(false);
     expect(isItemId("m1--s1")).toBe(false);
     expect(isItemId(12)).toBe(false);
+  });
+
+  it("knows a course id and a version, each with its length limit", () => {
+    expect(isCourseId("fsad")).toBe(true);
+    expect(isCourseId("a".repeat(65))).toBe(false);
+    expect(isCourseId("Fsad")).toBe(false);
+    expect(isCourseId(null)).toBe(false);
+    expect(isVersion("1.0.0")).toBe(true);
+    expect(isVersion("10.20.30")).toBe(true);
+    expect(isVersion("1.0")).toBe(false);
+    expect(isVersion(`1.0.${"0".repeat(30)}`)).toBe(false);
+    expect(isVersion(1)).toBe(false);
+  });
+
+  it.each([
+    ["a month and a day no calendar has", "2026-99-99T99:99:99.999Z"],
+    ["the 31st of February", "2026-02-31T00:00:00.000Z"],
+    ["hour 24", "2026-12-31T24:00:00.000Z"],
+    ["no milliseconds", "2026-12-31T18:04:05Z"],
+    ["a number", 0],
+  ])("refuses a timestamp that is not a real time in the form the app writes: %s", (_name, value) => {
+    expect(isIsoTimestamp(value)).toBe(false);
+  });
+
+  it("accepts every timestamp the app can write", () => {
+    for (const time of [0, 1_798_740_245_000, Date.UTC(2028, 1, 29, 23, 59, 59, 999), Date.UTC(9999, 11, 31)]) expect(isIsoTimestamp(new Date(time).toISOString())).toBe(true);
   });
 
   it("keeps the 3 patterns the progress file header uses", () => {

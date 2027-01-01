@@ -12,13 +12,15 @@ export type ValidationResult =
 
 export const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const SEMVER = /^\d+\.\d+\.\d+$/;
-/** The one timestamp form the app writes: Date.prototype.toISOString(). The progress file header uses it. */
+/** The shape of the one timestamp form the app writes: Date.prototype.toISOString(). The progress file header uses it. */
 export const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
 /** The most ids one list may hold. The 1.0 course has 548 boxes in all. */
 export const MAX_LIST_ITEMS = 2000;
-/** The most characters one id may have. */
+/** The most characters one id may have. The course id has the same limit. */
 export const MAX_ID_LENGTH = 64;
+/** The most characters a version may have. A real one has about 6. */
+export const MAX_VERSION_LENGTH = 32;
 
 const STATE_KEYS = ["completedLessons", "courseId", "courseVersion", "doneSteps", "formatVersion", "metCriteria"];
 
@@ -31,6 +33,23 @@ const hasExactKeys = (value: Record<string, unknown>, keys: readonly string[]): 
 /** True for a lesson, step or criterion id the state may hold: a lowercase slug of at most 64 characters. */
 export function isItemId(value: unknown): value is string {
   return typeof value === "string" && value.length <= MAX_ID_LENGTH && SLUG.test(value);
+}
+
+/** True for a course id: the same rule as an item id. */
+export function isCourseId(value: unknown): value is string {
+  return isItemId(value);
+}
+
+/** True for a version like 1.2.3 of at most 32 characters. */
+export function isVersion(value: unknown): value is string {
+  return typeof value === "string" && value.length <= MAX_VERSION_LENGTH && SEMVER.test(value);
+}
+
+/** True for a real time exactly as toISOString() writes it. The shape alone would let through a 99th day or the 31st of February. */
+export function isIsoTimestamp(value: unknown): value is string {
+  if (typeof value !== "string" || !ISO_TIMESTAMP.test(value)) return false;
+  const time = Date.parse(value);
+  return !Number.isNaN(time) && new Date(time).toISOString() === value;
 }
 
 type ListCheck = { readonly ids: readonly string[] } | { readonly problem: string };
@@ -52,8 +71,8 @@ export function validateProgressState(value: unknown): ValidationResult {
   const fail = (problem: string): ValidationResult => ({ ok: false, problem });
   if (!isRecord(value) || !hasExactKeys(value, STATE_KEYS)) return fail(`state must have exactly the keys ${STATE_KEYS.join(", ")}`);
   if (value.formatVersion !== PROGRESS_FORMAT_VERSION) return fail(`formatVersion must be ${PROGRESS_FORMAT_VERSION}`);
-  if (typeof value.courseId !== "string" || !SLUG.test(value.courseId)) return fail("courseId must be a lowercase slug");
-  if (typeof value.courseVersion !== "string" || !SEMVER.test(value.courseVersion)) return fail("courseVersion must look like 1.2.3");
+  if (!isCourseId(value.courseId)) return fail(`courseId must be a lowercase slug of at most ${MAX_ID_LENGTH} characters`);
+  if (!isVersion(value.courseVersion)) return fail(`courseVersion must look like 1.2.3, in at most ${MAX_VERSION_LENGTH} characters`);
   const lists: (readonly string[])[] = [];
   for (const name of PROGRESS_LISTS) {
     const checked = checkList(value[name], name);

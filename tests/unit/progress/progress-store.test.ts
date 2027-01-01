@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createProgressStore, MAX_STORED_CHARACTERS } from "@/progress/progress-store";
-import { PROGRESS_STORAGE_KEY } from "@/progress/progress-types";
+import { PROGRESS_STORAGE_KEY, type ProgressState } from "@/progress/progress-types";
+import { MAX_ID_LENGTH, MAX_LIST_ITEMS } from "@/progress/validate-progress-state";
 import { MemoryStorage, namedError } from "../../fixtures/memory-storage";
 import { EMPTY, TYPICAL, WITH_UNKNOWN } from "../../fixtures/progress-samples";
 
@@ -16,6 +17,15 @@ const paddedJson = (length: number): string => `{"pad":"${"x".repeat(length - 10
 describe("progress store", () => {
   it("uses this site's versioned key", () => {
     expect(PROGRESS_STORAGE_KEY).toBe("classhuman-fsad:progress:v1");
+  });
+
+  it.each([
+    ["a course id that is not a slug", "Test Course", "1.0.0"],
+    ["a course id over 64 characters", "a".repeat(65), "1.0.0"],
+    ["a version that is not like 1.2.3", "test-course", "latest"],
+    ["a version over 32 characters", "test-course", `1.0.${"0".repeat(30)}`],
+  ])("can't be made with %s, because it could never read its own saves back", (_name, courseId, courseVersion) => {
+    expect(() => createProgressStore({ courseId, courseVersion, getStorage: () => new MemoryStorage() })).toThrow(RangeError);
   });
 
   it("starts empty, and stays empty when storage holds nothing", () => {
@@ -78,6 +88,46 @@ describe("progress store", () => {
     expect(saved()).toEqual(TYPICAL);
   });
 
+  it.each([
+    ["a repeated id", { ...EMPTY, doneSteps: ["m1-s1", "m1-s1"] }],
+    ["an id that is not a slug", { ...EMPTY, doneSteps: ["Bad Id"] }],
+    ["a list that is not a list", { ...EMPTY, metCriteria: "m1-c1" }],
+  ])("refuses to replace the state with one it could not read back: %s", (_name, state) => {
+    const { store, storage, saved } = setup();
+    store.replace(TYPICAL);
+    const listener = vi.fn();
+    store.subscribe(listener);
+    expect(() => store.replace(state as unknown as ProgressState)).toThrow(RangeError);
+    expect(listener).not.toHaveBeenCalled();
+    expect(store.snapshot()).toEqual({ state: TYPICAL, saveFailure: null, unreadable: false });
+    expect(saved()).toEqual(TYPICAL);
+    store.load();
+    expect(store.snapshot()).toEqual({ state: TYPICAL, saveFailure: null, unreadable: false });
+    expect(storage?.items.size).toBe(1);
+  });
+
+  it("writes the 6 fields and nothing else, whatever else the object carries", () => {
+    const { store, storage } = setup();
+    store.replace({ ...TYPICAL, extra: 1 } as ProgressState);
+    expect(storage?.items.get(PROGRESS_STORAGE_KEY)).toBe(JSON.stringify(TYPICAL));
+    expect(store.snapshot().state).toEqual(TYPICAL);
+    store.load();
+    expect(store.snapshot()).toEqual({ state: TYPICAL, saveFailure: null, unreadable: false });
+  });
+
+  it("doesn't write a state too large to read back, and reports it as a failed save", () => {
+    const longIds = (letter: string): string[] => Array.from({ length: MAX_LIST_ITEMS }, (_unused, position) => `${letter}${String(position).padStart(MAX_ID_LENGTH - 1, "0")}`);
+    const huge: ProgressState = { ...EMPTY, completedLessons: longIds("a"), doneSteps: longIds("b"), metCriteria: longIds("c") };
+    expect(JSON.stringify(huge).length).toBeGreaterThan(MAX_STORED_CHARACTERS);
+    const { store, saved } = setup();
+    store.replace(TYPICAL);
+    store.replace(huge);
+    expect(store.snapshot()).toEqual({ state: huge, saveFailure: "quota", unreadable: false });
+    expect(saved()).toEqual(TYPICAL);
+    store.load();
+    expect(store.snapshot()).toEqual({ state: TYPICAL, saveFailure: null, unreadable: false });
+  });
+
   it("resets to empty and removes only its own key", () => {
     const { store, storage } = setup();
     storage?.items.set("classhuman-outpost9:progress:v1", "theirs");
@@ -96,6 +146,42 @@ describe("progress store", () => {
     unsubscribe();
     store.reset();
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells subscribers when a load or a reset changes what they see", () => {
+    const { store, storage } = setup();
+    const listener = vi.fn();
+    store.subscribe(listener);
+    storage?.items.set(PROGRESS_STORAGE_KEY, JSON.stringify(TYPICAL));
+    store.load();
+    expect(listener).toHaveBeenCalledTimes(1);
+    storage?.items.set(PROGRESS_STORAGE_KEY, "{oops");
+    store.load();
+    expect(listener).toHaveBeenCalledTimes(2);
+    storage?.items.delete(PROGRESS_STORAGE_KEY);
+    store.load();
+    expect(listener).toHaveBeenCalledTimes(3);
+    store.reset();
+    expect(listener).toHaveBeenCalledTimes(4);
+    if (storage) storage.failWith = namedError("SecurityError");
+    store.load();
+    expect(listener).toHaveBeenCalledTimes(5);
+  });
+
+  it("starts empty again when another tab removed the item while this one held progress", () => {
+    const { store, storage } = setup();
+    store.setItem("completedLessons", "m1", true);
+    storage?.items.delete(PROGRESS_STORAGE_KEY);
+    store.load();
+    expect(store.snapshot()).toEqual({ state: EMPTY, saveFailure: null, unreadable: false });
+  });
+
+  it("starts empty and says unreadable when something else wrote over the item while this tab held progress", () => {
+    const { store, storage } = setup();
+    store.setItem("completedLessons", "m1", true);
+    storage?.items.set(PROGRESS_STORAGE_KEY, JSON.stringify({ someone: "else" }));
+    store.load();
+    expect(store.snapshot()).toEqual({ state: EMPTY, saveFailure: null, unreadable: true });
   });
 
   it.each([
@@ -160,6 +246,24 @@ describe("progress store", () => {
     expect(store.snapshot().saveFailure).toBe(reason);
     store.reset();
     expect(store.snapshot()).toEqual({ state: EMPTY, saveFailure: reason, unreadable: false });
+  });
+
+  it("keeps an unsaved tick in memory when only the write fails, as a full disk does", () => {
+    const { store, storage, saved } = setup();
+    store.setItem("completedLessons", "cap", true);
+    if (storage) storage.failWrites = namedError("QuotaExceededError");
+    store.setItem("completedLessons", "m1", true);
+    expect(store.snapshot()).toEqual({ state: { ...EMPTY, completedLessons: ["cap", "m1"] }, saveFailure: "quota", unreadable: false });
+    expect(saved()).toEqual({ ...EMPTY, completedLessons: ["cap"] });
+  });
+
+  it("the last write wins: a load after a failed write shows what storage holds, and the failure notice goes", () => {
+    const { store, storage } = setup();
+    store.setItem("completedLessons", "cap", true);
+    if (storage) storage.failWrites = namedError("QuotaExceededError");
+    store.setItem("completedLessons", "m1", true);
+    store.load();
+    expect(store.snapshot()).toEqual({ state: { ...EMPTY, completedLessons: ["cap"] }, saveFailure: null, unreadable: false });
   });
 
   it("clears the failure once a save works again", () => {
