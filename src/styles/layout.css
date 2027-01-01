@@ -114,8 +114,8 @@
 .tested-band { background: var(--band-tested); }
 .about-band { background: var(--band-about); }
 
-/* An exam's section on the exam maps page. Its heading bar brings most of the gap above it. */
-.exam { margin-top: 12px; }
+/* An exam's section on the exam maps page. Its heading bar is the section's first child, so it brings no gap of its own. */
+.exam { margin-top: 30px; }
 
 /* The pages the site explains itself on: room under each heading, and plain lists. */
 .prose h2 { margin-bottom: 12px; }
