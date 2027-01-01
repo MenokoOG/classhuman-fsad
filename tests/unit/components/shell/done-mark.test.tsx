@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DoneMark } from "@/components/shell/done-mark";
 import { PROGRESS_STORAGE_KEY } from "@/progress/progress-types";
 import { MemoryStorage } from "../../../fixtures/memory-storage";
 import { TYPICAL } from "../../../fixtures/progress-samples";
-import { makeStore, WithProgress } from "../../../helpers/progress";
+import { brokenStore, makeStore, WithProgress } from "../../../helpers/progress";
 import { cleanup, render } from "../../../helpers/render";
 import { staticDom } from "./support/static-dom";
 
@@ -85,5 +85,20 @@ describe("DoneMark", () => {
 
   it("refuses to render outside a progress provider", () => {
     expect(() => renderToStaticMarkup(<DoneMark lessonId="m1" name="1 Model" />)).toThrow(/ProgressProvider/);
+  });
+
+  it("keeps the link's name, and logs a code, when progress code fails inside it", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const page = render(
+      <WithProgress store={brokenStore()}>
+        <a href="#m1">
+          <DoneMark lessonId="m1" name="Lesson 1, Model" />
+          <span aria-hidden="true">Model</span>
+        </a>
+      </WithProgress>,
+    );
+    expect(page.querySelector("a")?.innerHTML).toBe('<span class="visually-hidden">Lesson 1, Model</span><span aria-hidden="true">Model</span>');
+    expect(spy.mock.calls.filter((call) => call[0] === "[fsad]")).toEqual([["[fsad]", { unit: "progress", route: window.location.pathname, code: "RangeError" }]]);
+    vi.restoreAllMocks();
   });
 });

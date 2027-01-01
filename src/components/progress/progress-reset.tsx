@@ -36,6 +36,10 @@ export function ProgressReset() {
     else if (view !== "idle") status.current?.focus();
   }, [view]);
 
+  // A result line is about the state it left. Once progress changes again, by an import, a tick
+  // or another tab, the line would stand beside a state it doesn't describe, so it goes.
+  useEffect(() => store.subscribe(() => setView((now) => (now === "removed" || now === "not-removed" ? "idle" : now))), [store]);
+
   const remove = (): void => {
     store.reset();
     setView(store.snapshot().saveFailure === null ? "removed" : "not-removed");

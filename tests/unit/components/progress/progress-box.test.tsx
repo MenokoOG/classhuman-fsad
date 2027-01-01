@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act } from "react";
+import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProgressBox } from "@/components/progress/progress-box";
@@ -27,9 +28,35 @@ const box = (itemId: string) => (
 );
 
 describe("ProgressBox", () => {
-  it("is a checkbox with the id box-<item id> and a visible label, unticked on the server", () => {
+  it("is a checkbox with the id box-<item id> and a visible label, unticked and off in the HTML the build writes", () => {
     const html = renderToStaticMarkup(<WithProgress store={makeStore(seeded())}>{box("m1-s1")}</WithProgress>);
-    expect(html).toBe('<label class="box step-box" for="box-m1-s1"><input type="checkbox" id="box-m1-s1"/><span>A label</span></label>');
+    expect(html).toBe('<label class="box step-box" for="box-m1-s1"><input type="checkbox" id="box-m1-s1" disabled=""/><span>A label</span></label>');
+  });
+
+  it("can't be ticked until the page's scripts run it, so no tick is made that nothing would save", () => {
+    const store = makeStore(seeded());
+    const host = document.createElement("div");
+    host.innerHTML = renderToStaticMarkup(<WithProgress store={store}>{box("m1-s2")}</WithProgress>);
+    document.body.append(host);
+    const input = host.querySelector<HTMLInputElement>("#box-m1-s2");
+    expect(input?.disabled).toBe(true);
+    input?.click();
+    expect(input?.checked).toBe(false);
+
+    let root: Root | undefined;
+    act(() => {
+      root = hydrateRoot(host, <WithProgress store={store}>{box("m1-s2")}</WithProgress>);
+    });
+    expect(input?.disabled).toBe(false);
+    click(input);
+    expect(store.snapshot().state.doneSteps).toContain("m1-s2");
+    act(() => root?.unmount());
+    host.remove();
+  });
+
+  it("is on at once when the browser itself draws it, as after a move between pages", () => {
+    const page = render(<WithProgress store={makeStore()}>{box("m1-s1")}</WithProgress>);
+    expect(page.querySelector<HTMLInputElement>("#box-m1-s1")?.disabled).toBe(false);
   });
 
   it("shows a saved tick once the browser has read storage", () => {

@@ -2,7 +2,7 @@
 import { act } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ProgressProvider, useCourseIndex, useProgress, useProgressStore } from "@/components/providers/progress-provider";
+import { ProgressProvider, useCourseIndex, useProgress, useProgressReady, useProgressStore } from "@/components/providers/progress-provider";
 import { PROGRESS_STORAGE_KEY } from "@/progress/progress-types";
 import { MemoryStorage, namedError } from "../../../fixtures/memory-storage";
 import { COURSE, TYPICAL } from "../../../fixtures/progress-samples";
@@ -43,6 +43,17 @@ function seeded(): MemoryStorage {
   storage.items.set(PROGRESS_STORAGE_KEY, JSON.stringify(TYPICAL));
   return storage;
 }
+
+function Ready() {
+  return <p>{useProgressReady() ? "ready" : "not yet"}</p>;
+}
+
+describe("useProgressReady", () => {
+  it("is false in the HTML the build writes, and true once the browser runs the page", () => {
+    expect(renderToStaticMarkup(<Ready />)).toBe("<p>not yet</p>");
+    expect(render(<Ready />).textContent).toBe("ready");
+  });
+});
 
 describe("ProgressProvider", () => {
   it("renders no progress on the server, then reads storage in the browser", () => {

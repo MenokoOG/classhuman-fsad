@@ -24,9 +24,9 @@ describe("logBoundaryError", () => {
     expect(JSON.stringify(spy.mock.calls)).not.toContain("m1-s1");
   });
 
-  it("takes each of the 4 units", () => {
+  it("takes each of the 5 units", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const units: readonly BoundaryUnit[] = ["content", "progress", "progress-file", "offline"];
+    const units: readonly BoundaryUnit[] = ["content", "progress", "progress-file", "offline", "trainer-notes"];
     expect(units.map((unit) => logBoundaryError(unit, "E", "/").unit)).toEqual(units);
   });
 

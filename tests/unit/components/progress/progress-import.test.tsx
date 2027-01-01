@@ -182,4 +182,24 @@ describe("ProgressImport", () => {
     await pick(container, null);
     expect(container.querySelector(".import-panel")?.textContent).toBe("");
   });
+
+  it("takes its result line away once progress changes again, so it never stands beside a newer state", async () => {
+    const store = withOneTick();
+    const container = page(store);
+    await pick(container, await goodFile());
+    await waitFor(() => expect(button(container, "Replace my progress")).toBeDefined());
+    click(button(container, "Replace my progress"));
+    expect(statusText(container)).toBe("Progress restored from the file.");
+    act(() => store.reset());
+    expect(statusText(container)).toBe("");
+  });
+
+  it("keeps its question open when progress changes somewhere else", async () => {
+    const store = withOneTick();
+    const container = page(store);
+    await pick(container, await goodFile());
+    await waitFor(() => expect(button(container, "Replace my progress")).toBeDefined());
+    act(() => store.setItem("doneSteps", "m1-s2", true));
+    expect(container.querySelector(".confirm")?.textContent).toContain("This browser holds 1 lesson done, 1 step done and 0 criteria met.");
+  });
 });

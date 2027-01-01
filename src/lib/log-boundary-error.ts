@@ -4,7 +4,7 @@
  * nothing else: no progress ids, no file contents, no error message text.
  * Nothing is sent anywhere.
  */
-export type BoundaryUnit = "content" | "progress" | "progress-file" | "offline";
+export type BoundaryUnit = "content" | "progress" | "progress-file" | "offline" | "trainer-notes";
 
 export interface BoundaryLogEntry {
   readonly unit: BoundaryUnit;
