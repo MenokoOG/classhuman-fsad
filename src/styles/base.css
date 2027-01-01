@@ -1,0 +1,59 @@
+/* Base styles: elements, type, links, the focus ring, reduced motion and the shared classes.
+   Every color comes from tokens.css or stages.css. */
+:root { color-scheme: light dark; }
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 20px; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16.5px/1.6 var(--font-body);
+  overflow-x: clip;
+}
+
+h1, h2 { font-family: var(--font-display); font-weight: 700; }
+h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.05; margin: 0 0 14px; letter-spacing: -0.01em; }
+h2 { font-size: clamp(24px, 3vw, 34px); line-height: 1.1; margin: 0; }
+h3 { font-size: 17px; margin: 22px 0 6px; }
+p { margin: 0 0 12px; max-width: 70ch; }
+a { color: inherit; text-underline-offset: 3px; }
+blockquote { margin: 14px 0; padding: 4px 16px; border-left: 6px solid var(--ink); }
+summary { cursor: pointer; }
+button, input, select, textarea { font: inherit; }
+
+code, pre { font-family: var(--font-mono); font-size: 13.5px; font-variant-ligatures: none; }
+code { overflow-wrap: anywhere; }
+pre { margin: 0; overflow-x: auto; }
+pre code { overflow-wrap: normal; }
+
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 14px; font-weight: 600; color: var(--mute); }
+
+/* Focus: a 2-color ring. The --ink outline sits outside a --bg ring, so 1 of the 2 shows on any background. */
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 2px var(--bg); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* Shared classes. These are the only class names that cross a unit border. */
+.band { padding-block: clamp(28px, 4vw, 56px); padding-inline: max(5vw, 16px); }
+.band-alt { background: var(--alt); }
+.wrap { max-width: 1240px; margin: 0 auto; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -80px;
+  z-index: 20;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 800;
+}
+.skip-link:focus { top: 8px; }
+
+/* The weights bar (src/design/weights-bar.tsx). Its rect's width is the value. */
+.bar { display: block; width: 100%; height: 14px; border-radius: 7px; fill: var(--c-line, var(--ink)); }

@@ -1,0 +1,72 @@
+/* Progress: the boxes, the counts, the Progress page and the storage banner.
+   Every color comes from tokens.css or from a stage class. */
+
+/* A box with its label. The row is at least 44px tall and the box itself is 24px, so both are easy to hit. */
+.box { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; cursor: pointer; }
+.box input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--c-line, var(--ink)); cursor: pointer; }
+.step-box { font-size: 15px; }
+.criterion-box { align-items: flex-start; gap: 10px; padding-block: 10px; font-weight: 400; }
+/* The lesson box sits on its stage's fill color, so its tick takes the text color. */
+.lesson-done-box input { accent-color: var(--ink); }
+
+/* Counts. A count takes the text color of the place it sits in. */
+.box-count { margin: 2px 0 0; font-size: 14px; }
+.stage-count { font-size: 14px; color: var(--mute); }
+.course-count { margin: 14px 0 0; font-size: 20px; font-weight: 800; }
+.course-bar { display: flex; gap: 2px; height: 14px; margin-top: 16px; }
+.course-bar span { flex: 1; border-radius: 3px; background: color-mix(in oklab, var(--c-line, var(--mute)) 28%, var(--bg)); }
+.course-bar .on { background: var(--c-line, var(--ink)); }
+
+/* The Progress page. */
+.progress-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.progress-summary li { padding: 14px 16px; border-radius: 12px; background: var(--band-setup); }
+.progress-summary li:nth-child(2) { background: var(--band-tested); }
+.progress-summary li:nth-child(3) { background: var(--band-about); }
+.progress-summary strong { display: block; font: 700 28px/1.1 var(--font-display); }
+.progress-unknown { font-size: 14px; color: var(--mute); }
+
+.progress-button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 800;
+  cursor: pointer;
+}
+.progress-button.quiet { background: var(--bg); color: var(--ink); }
+.progress-button:disabled { opacity: 0.55; cursor: not-allowed; }
+.button-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+
+.file-pick { display: grid; gap: 6px; font-weight: 600; }
+.file-pick input { max-width: 100%; min-height: 44px; font-weight: 400; }
+.import-panel { margin-top: 8px; }
+
+/* A question before a change that can't be undone. */
+.confirm { margin: 12px 0; padding: 14px 16px; border: 2px solid var(--note-line); border-radius: 10px; background: var(--note); color: var(--ink); }
+.confirm h3 { margin-top: 0; }
+
+/* Something went wrong, or something is off. The text color is set, because a box can sit on a stage's fill color. */
+.notice { margin: 10px 0; padding: 10px 14px; border: 1px solid var(--note-warn-line); border-radius: 8px; background: var(--note-warn); color: var(--ink); }
+.notice p:last-child { margin-bottom: 0; }
+
+/* The storage banner is empty, and takes no room, while progress is safely saved. */
+.storage-banner p {
+  max-width: none;
+  margin: 0;
+  padding: 10px max(5vw, 16px);
+  border-bottom: 1px solid var(--note-warn-line);
+  background: var(--note-warn);
+}
+
+@media (max-width: 600px) {
+  .course-bar { gap: 1px; }
+}

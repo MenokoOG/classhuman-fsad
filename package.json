@@ -1,0 +1,43 @@
+{
+  "name": "classhuman-fsad",
+  "version": "1.0.0",
+  "private": true,
+  "description": "classHuman AI FSAD: a static, offline-capable course site for full stack agentic developers, from classHuman AI.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24.15.0 <25"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build && node scripts/add-csp-hashes.mjs && node scripts/build-service-worker.mjs",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage",
+    "serve:out": "node scripts/serve-out.mjs",
+    "test:e2e": "playwright test",
+    "scan:secrets": "node scripts/scan-secrets.mjs"
+  },
+  "dependencies": {
+    "@fontsource/chakra-petch": "6.0.1",
+    "@fontsource/figtree": "6.0.1",
+    "@fontsource/jetbrains-mono": "6.0.1",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.17.0",
+    "eslint-config-next": "16.5.3",
+    "highlight.js": "11.13.0",
+    "jsdom": "31.3.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

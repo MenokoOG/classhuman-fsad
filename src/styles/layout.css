@@ -1,0 +1,124 @@
+/* Page layout: the sections of the home page, and the pages src/app lays out.
+   Every color comes from tokens.css or from a stage class. A stage color is never a text color.
+   Where a rule reaches into course text, it names an element, never another unit's class. */
+
+/* Home: the flight map band. */
+.map-band { background: var(--band-map); }
+.map-band p { margin-top: 8px; }
+
+/* Home: the path. Each stage is a card. */
+.stages { display: grid; gap: 12px; margin: 22px 0 0; padding: 0; list-style: none; }
+
+/* Home: the 5 rules, on their own color in both themes. Each rule's first sentence is its name. */
+.rules-band { background: var(--rules); color: var(--on-fill); }
+.rules-band p { margin-top: 8px; }
+.rules-band ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 18px 36px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rules-band li { margin: 0; }
+.rules-band li strong { display: block; margin-bottom: 2px; font-size: 19px; }
+
+/* Home: the setup notes. Each heading and what's under it is a part. The parts sit side by side
+   where there's room, and the last one spans the page. */
+.setup-band { background: var(--band-setup); }
+.setup-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 28px 48px; }
+.setup-part:last-child { grid-column: 1 / -1; }
+.setup-part h2 { width: auto; margin: 0 0 14px; padding: 0; border: 0; font: 700 clamp(24px, 3vw, 34px)/1.1 var(--font-display); letter-spacing: 0; }
+.setup-part ul, .setup-part ol { margin-bottom: 0; }
+
+/* Home: links to the other pages. */
+.page-links { display: flex; flex-wrap: wrap; gap: 10px 12px; margin: 16px 0 0; padding: 0; list-style: none; }
+.page-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 2px solid var(--ink);
+  border-radius: 22px;
+  background: var(--bg);
+  font-weight: 600;
+  text-decoration: none;
+}
+.page-links a:hover { text-decoration: underline; }
+
+/* A lesson page sits on a wash of its stage's color. */
+.lesson-page { background: color-mix(in oklab, var(--c-line) var(--wash), var(--bg)); }
+
+/* The 2 links at the foot of a lesson or a stage: the one before and the one after. */
+.pager { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 36px; }
+.pager-link {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-height: 64px;
+  padding: 10px 16px;
+  border: 2px solid var(--c-line, var(--ink));
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--c-line, var(--bg)) var(--tint), var(--bg));
+  text-decoration: none;
+}
+.pager-next { grid-column: 2; justify-items: end; text-align: end; }
+.pager-way { color: var(--mute); font-size: 14px; font-weight: 600; }
+.pager-name { font-weight: 800; }
+.pager-link:hover .pager-name { text-decoration: underline; }
+
+/* A stage's own page: its name on its fill color, then its lessons. */
+.course-stage { background: color-mix(in oklab, var(--c-line) var(--wash), var(--bg)); }
+.course-stage-top { padding: 26px max(5vw, 16px); background: var(--c-fill); color: var(--on-fill); }
+.course-stage-top h1 { margin: 0; }
+.course-stage-subject { margin: 0 0 4px; font-weight: 600; }
+.course-stage-label { margin: 8px 0 0; font-size: 14px; }
+.course-stage-facts { margin-bottom: 28px; font-size: 18px; }
+.lesson-rows { display: grid; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
+.lesson-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 16px;
+  align-items: center;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--bg);
+  box-shadow: inset 0 -3px var(--c-line);
+}
+.lesson-row-link { display: flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 800; font-size: 18px; text-decoration: none; }
+.lesson-row-link:hover .lesson-row-title { text-decoration: underline; }
+.lesson-row-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 4px solid var(--c-line);
+  border-radius: 50%;
+  background: var(--bg);
+  font: 700 15px/1 var(--font-display);
+}
+.lesson-row-badge-small { font-size: 12px; letter-spacing: -0.02em; }
+.lesson-row-lede { grid-column: 1; margin: 0; color: var(--mute); }
+.lesson-row > :last-child { grid-column: 2; grid-row: 1 / span 2; margin: 0; white-space: nowrap; }
+
+@media (max-width: 600px) {
+  .pager { grid-template-columns: minmax(0, 1fr); }
+  .pager-next { grid-column: 1; }
+  .lesson-row { grid-template-columns: minmax(0, 1fr); }
+  .lesson-row > :last-child { grid-column: 1; grid-row: auto; }
+}
+
+/* The pages made from 1 page file each. 3 of them sit on their own band color. */
+.finder-band { background: var(--band-finder); }
+.tested-band { background: var(--band-tested); }
+.about-band { background: var(--band-about); }
+
+/* An exam's section on the exam maps page. Its heading bar is the section's first child, so it brings no gap of its own. */
+.exam { margin-top: 30px; }
+
+/* The pages the site explains itself on: room under each heading, and plain lists. */
+.prose h2 { margin-bottom: 12px; }
+.prose h3 { margin: 22px 0 6px; }
+.points { margin: 0 0 12px; padding-left: 20px; }
+.points li { max-width: 70ch; margin-bottom: 6px; }
