@@ -10,8 +10,7 @@
 # Rollback: if the smoke job fails, or 1 or more smoke checks fail within 15 minutes
 # of a deploy, a person redeploys the previous tag. Open Actions, choose this workflow,
 # choose "Run workflow", and enter the previous release tag (for example v1.0.0).
-# The rollback is never automatic. A person decides. The first release has no earlier tag,
-# so its only fallback is to unpublish the Pages site in the repository settings.
+# The rollback is never automatic. A person decides.
 #
 # Repository setup this workflow needs, done once by the owner:
 #   - Pages source set to "GitHub Actions".
@@ -21,7 +20,7 @@
 #   - Recommended: a tag ruleset that limits who can create v* tags. The tag-on-main
 #     check guards against mistakes. It is not a security boundary.
 #
-# Status: the rollback path is untested until a second release exists.
+# Status: the rollback path has not been used yet.
 # Actions are pinned to commit SHAs; the tag sits in the trailing comment. Dependabot bumps both.
 name: deploy
 
