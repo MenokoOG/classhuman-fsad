@@ -18,9 +18,9 @@ interface LockSources { sourceFaults(committed: { uvLock: string; packageLock: s
 interface NpmLock { readonly lockfileVersion: number; readonly packages: Record<string, { readonly version?: string; readonly dependencies?: Record<string, string>; readonly devDependencies?: Record<string, string> }> }
 
 // Loaded by URL because the project does not type-check JavaScript files.
-const load = (name: string): Promise<unknown> => import(/* @vite-ignore */ new URL(`../../scripts/rebuild/${name}.mjs`, import.meta.url).href);
+const load = (name: string): Promise<object> => import(/* @vite-ignore */ new URL(`../../scripts/rebuild/${name}.mjs`, import.meta.url).href);
 const { buildPlan } = (await load("plan")) as PlanModule;
-const locks = (await load("locks")) as Locks;
+const locks = ({ ...(await load("locks")), ...(await load("lock-faults")), ...(await load("requirements")) }) as Locks;
 const { sourceFaults } = (await load("lock-sources")) as LockSources;
 
 const FOLDER = "rebuild/locks";

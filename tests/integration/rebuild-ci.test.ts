@@ -57,7 +57,7 @@ describe("the rebuild job in CI", () => {
 
   it("runs exactly 3 commands, in order: the site's packages, the tools by hash, the finished-tree rebuild", () => {
     const runs = steps.filter((line) => /^\s+run:/.test(line)).map((line) => line.trim().replace(/^run: /, ""));
-    expect(runs).toEqual(["npm ci --ignore-scripts", "node scripts/rebuild.mjs --install-tools", "node scripts/rebuild.mjs --mode finished --repo all"]);
+    expect(runs).toEqual(["npm ci --ignore-scripts", "node scripts/rebuild.mjs --install-tools", "npm run rebuild"]);
     expect(text).not.toMatch(/curl|wget|sudo|docker|--fresh|--write-locks|continue-on-error/);
   });
 });

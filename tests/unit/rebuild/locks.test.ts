@@ -28,7 +28,8 @@ interface Locks {
 interface PlanModule { buildPlan(course: Course): Plan }
 
 // Loaded by URL because the project does not type-check JavaScript files.
-const locks = (await import(/* @vite-ignore */ new URL("../../../scripts/rebuild/locks.mjs", import.meta.url).href)) as Locks;
+const load = async (name: string): Promise<object> => (await import(/* @vite-ignore */ new URL(`../../../scripts/rebuild/${name}.mjs`, import.meta.url).href)) as object;
+const locks = { ...(await load("locks")), ...(await load("lock-faults")), ...(await load("requirements")) } as Locks;
 const { buildPlan } = (await import(/* @vite-ignore */ new URL("../../../scripts/rebuild/plan.mjs", import.meta.url).href)) as PlanModule;
 
 afterEach(cleanUp);
@@ -199,6 +200,8 @@ describe("lockFaults", () => {
     ["a loosened clause from the first project file", PYPROJECT.replace("fastapi>=0.166,<0.167", "fastapi>=0.166"), /fastapi is pinned as ">=0\.166"/],
     ["a missing dev package", PYPROJECT.replace('    "ruff>=0.15.2",\n', ""), /the dev group lacks ruff/],
     ["the block a lesson adds at the end left out", PYPROJECT.replace(OVERRIDES, ""), /the block a lesson adds at the end isn't there/],
+    ["an option added to a tool's table", PYPROJECT.replace("[tool.mypy]", '[tool.mypy]\nplugins = ["evil"]'), /something besides the 2 dependency lists differs/],
+    ["a package source that no lesson wrote", `${PYPROJECT}\n[tool.uv.sources]\nhttpx = { git = "https://example.com/httpx" }\n`, /something besides the 2 dependency lists differs/],
     ["a list that can't be read", PYPROJECT.replace("[dependency-groups]", "[groups]"), /the dev group list can't be read/],
   ])("finds %s in pyproject.toml", (_name, pyproject, message) => {
     expect(faults(pyproject).join("\n")).toMatch(message);
@@ -210,12 +213,22 @@ describe("lockFaults", () => {
 
   it.each([
     ["a changed script", { scripts: { ...MANIFEST.scripts, test: "true" } }, /"scripts" differs from the lesson's file/],
+    ["a key the lesson's file doesn't have", { overrides: { zod: "3.0.0" } }, /"overrides" differs from the lesson's file/],
+    ["another module type", { type: "commonjs" }, /"type" differs from the lesson's file/],
+    ["an older major version than the lesson asks for", { dependencies: { "@anthropic-ai/sdk": "^1.19.0", zod: "^3.0.0" } }, /zod has the range "\^3\.0\.0", and the lessons ask for "\^4"/],
+    ["a version older than the lesson's range", { dependencies: { "@anthropic-ai/sdk": "^1.18.9", zod: "^4.6.7" } }, /@anthropic-ai\/sdk has the range/],
+    ["a range that isn't the form npm writes", { dependencies: { "@anthropic-ai/sdk": "^1.19.0", zod: "https://example.com/zod.tgz" } }, /zod has the range "https:/],
     ["changed engines", { engines: { node: ">=18" } }, /"engines" differs/],
     ["a package no lesson installs", { dependencies: { "@anthropic-ai/sdk": "^1.19.0", zod: "^4.6.7", leftpad: "1" } }, /"dependencies" lists \[@anthropic-ai\/sdk, leftpad, zod\], and the lessons install \[@anthropic-ai\/sdk, zod\]/],
     ["a missing dev package", { devDependencies: { typescript: "^7.1.2", vitest: "^5.1.2" } }, /"devDependencies" lists \[typescript, vitest\]/],
     ["no dependencies at all", { dependencies: undefined }, /"dependencies" lists \[\]/],
   ])("finds %s in package.json", (_name, change, message) => {
     expect(faults(PYPROJECT, JSON.stringify({ ...(JSON.parse(PACKAGE) as object), ...change })).join("\n")).toMatch(message);
+  });
+
+  it("takes a newer version inside the lesson's range", () => {
+    const newer = { dependencies: { "@anthropic-ai/sdk": "^1.25.0", zod: "^4.0.0" }, devDependencies: { "@types/node": "^24.0.0", typescript: "^7.0.0", vitest: "^5.0.0" } };
+    expect(faults(PYPROJECT, JSON.stringify({ ...(JSON.parse(PACKAGE) as object), ...newer }))).toEqual([]);
   });
 
   it("says so when package.json isn't JSON", () => {
@@ -235,7 +248,8 @@ describe("applyLocks and writeLocks", () => {
     }
     return root;
   }
-  const ALL = { "pyproject.toml": PYPROJECT, "uv.lock": "version = 1\n", "package.json": PACKAGE, "package-lock.json": '{"lockfileVersion":3}\n' };
+  const NPM_LOCK = '{"lockfileVersion":3,"packages":{"":{}}}\n';
+  const ALL = { "pyproject.toml": PYPROJECT, "uv.lock": "version = 1\n", "package.json": PACKAGE, "package-lock.json": NPM_LOCK };
 
   it("keeps the files under neutral names, so a scanner doesn't read them as this site's own", () => {
     expect(locks.LOCK_FILES.map((file) => locks.lockPath("/repo", file))).toEqual([
@@ -253,7 +267,7 @@ describe("applyLocks and writeLocks", () => {
     expect(readFileSync(join(workspace.repo("rookery"), "pyproject.toml"), "utf8")).toBe(PYPROJECT);
     expect(readFileSync(join(workspace.repo("rookery"), "uv.lock"), "utf8")).toBe("version = 1\n");
     expect(readFileSync(join(workspace.repo("rookery-ts"), "package.json"), "utf8")).toBe(PACKAGE);
-    expect(readFileSync(join(workspace.repo("rookery-ts"), "package-lock.json"), "utf8")).toBe('{"lockfileVersion":3}\n');
+    expect(readFileSync(join(workspace.repo("rookery-ts"), "package-lock.json"), "utf8")).toBe(NPM_LOCK);
   });
 
   it("stops with exit code 2 when a lock file is missing, and says how to make them", () => {
@@ -270,7 +284,7 @@ describe("applyLocks and writeLocks", () => {
 
   it("stops with exit code 2 when a lock fetches from somewhere other than a public registry, and copies nothing", () => {
     const workspace = tempWorkspace();
-    const root = rootWith({ ...ALL, "uv.lock": '[[package]]\nname = "httpx"\nsource = { git = "https://example.com/httpx.git" }\n', "package-lock.json": JSON.stringify({ packages: { "node_modules/zod": { resolved: "https://example.com/zod.tgz", integrity: "sha512-abc" } } }) });
+    const root = rootWith({ ...ALL, "uv.lock": '[[package]]\nname = "httpx"\nsource = { git = "https://example.com/httpx.git" }\n', "package-lock.json": JSON.stringify({ lockfileVersion: 3, packages: { "": {}, "node_modules/zod": { resolved: "https://example.com/zod.tgz", integrity: "sha512-abc" } } }) });
     expect(() => locks.applyLocks(root, buildPlan(course()), workspace)).toThrow(expect.objectContaining({ exitCode: 2, message: expect.stringMatching(/can't be used:\n {2}uv\.lock line 3: a package that isn't from pypi\.org.*\n {2}package-lock\.json: node_modules\/zod isn't from registry\.npmjs\.org/) as unknown }) as Error);
     expect(existsSync(join(workspace.repo("rookery"), "pyproject.toml"))).toBe(false);
   });

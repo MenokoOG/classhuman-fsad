@@ -1,7 +1,7 @@
 // The temp tree the lessons are replayed into, and the only code that
 // writes into it. Every path is checked twice: by its text, and by where it
 // really lands on disk.
-import { appendFileSync, chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { RebuildError } from "./errors.mjs";
@@ -128,12 +128,31 @@ export function touchFile(workspace, repo, path) {
   writeFileSync(target, "", { flag: "wx" });
 }
 
-/** `cp -r ../<from>/<path> .`: copy a folder of one repo into the root of the other. Links are never copied. */
+/** Every folder and file under `folder`, as paths from it, parents first. Links are left out. */
+function treeOf(folder, at = "") {
+  return readdirSync(join(folder, at), { withFileTypes: true }).flatMap((entry) => {
+    const path = join(at, entry.name);
+    if (entry.isSymbolicLink()) return [];
+    return entry.isDirectory() ? [{ path, isFolder: true }, ...treeOf(folder, path)] : [{ path, isFolder: false }];
+  });
+}
+
+/**
+ * `cp -r ../<from>/<path> .`: copy a folder of one repo into the root of the
+ * other. Links are never copied. Every destination path is checked before the
+ * first byte is written, since a link may already sit inside the destination.
+ */
 export function copyFolder(workspace, fromRepo, path, toRepo) {
   const source = confine(workspace.repo(fromRepo), path);
   if (path === "" || !linkStat(source)?.isDirectory()) throw new RebuildError(`cp -r of something that isn't a folder the lessons made: ${fromRepo}/${path}`);
-  const target = confine(workspace.repo(toRepo), basename(path));
-  cpSync(source, target, { recursive: true, filter: (each) => !lstatSync(each).isSymbolicLink() });
+  const name = basename(path);
+  const target = confine(workspace.repo(toRepo), name);
+  const copies = treeOf(source).map((entry) => ({ ...entry, to: confine(workspace.repo(toRepo), join(name, entry.path)) }));
+  mkdirSync(target, { recursive: true });
+  for (const { path: inside, isFolder, to } of copies) {
+    if (isFolder) mkdirSync(to, { recursive: true });
+    else copyFileSync(join(source, inside), to);
+  }
 }
 
 /** `echo "<text>" >> <file>`: add the text and a newline to the end of a file. */

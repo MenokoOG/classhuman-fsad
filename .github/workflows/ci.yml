@@ -86,4 +86,4 @@ jobs:
       - name: Install uv, Python and the Bicep CLI (checksums verified)
         run: node scripts/rebuild.mjs --install-tools
       - name: Rebuild the finished tree from the lessons
-        run: node scripts/rebuild.mjs --mode finished --repo all
+        run: npm run rebuild

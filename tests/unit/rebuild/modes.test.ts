@@ -26,6 +26,7 @@ afterEach(cleanUp);
 const SETUP = '[project]\nname = "rookery"\ndependencies = ["httpx>=0.28"]\n\n[dependency-groups]\ndev = ["pytest>=8.3"]\n';
 const MANIFEST = { name: "rookery-ts", scripts: { check: "tsc --noEmit", test: "vitest run" }, engines: { node: ">=24" } };
 const LOCKED_PYPROJECT = '[project]\nname = "rookery"\ndependencies = [\n    "anthropic>=2.19,<3",\n    "httpx>=0.28",\n]\n\n[dependency-groups]\ndev = ["pytest>=8.3"]\n';
+const NPM_LOCK = '{"lockfileVersion":3,"packages":{"":{}}}\n';
 const LOCKED_PACKAGE = JSON.stringify({ ...MANIFEST, dependencies: { "@anthropic-ai/sdk": "^1.19.0", zod: "^4.6.7" }, devDependencies: { vitest: "^5.1.2" } });
 
 /** 4 lessons that hold every kind of action: both repos, 3 kinds of count, and a Python lesson that writes TypeScript. */
@@ -60,7 +61,7 @@ const TOTALS: Totals = { python: { passed: 9, skipped: 2 }, typescript: { passed
 /** A fake repo root that holds the 4 committed lock files. */
 function rootWithLocks(pyproject = LOCKED_PYPROJECT): string {
   const root = tempFolder();
-  const files: Record<string, string> = { "rookery/pyproject.toml": pyproject, "rookery/uv.lock": "locked\n", "rookery-ts/package.json": LOCKED_PACKAGE, "rookery-ts/package-lock.json": "{}\n" };
+  const files: Record<string, string> = { "rookery/pyproject.toml": pyproject, "rookery/uv.lock": "version = 1\n", "rookery-ts/package.json": LOCKED_PACKAGE, "rookery-ts/package-lock.json": NPM_LOCK };
   for (const [name, text] of Object.entries(files)) {
     mkdirSync(join(root, "rebuild/locks", name, ".."), { recursive: true });
     writeFileSync(join(root, "rebuild/locks", `${name}.txt`), text);
@@ -92,11 +93,11 @@ describe("runLessons", () => {
       "uv sync",
       "uv run pytest -q",
       "uv run pytest tests/test_l1.py -q",
-      "npm install zod@^4",
-      "npm install -D vitest@^5",
+      "npm install --ignore-scripts zod@^4",
+      "npm install --ignore-scripts -D vitest@^5",
       "npm test",
       "uv add anthropic>=2.19,<3",
-      "npm install @anthropic-ai/sdk@^1.19",
+      "npm install --ignore-scripts @anthropic-ai/sdk@^1.19",
       "bicep build main.bicep --outfile main.json",
       "uv run pytest -q",
       "npm run check",
@@ -172,7 +173,7 @@ describe("runLessons", () => {
     const workspace = tempWorkspace();
     const { commands, calls } = fakeCommands(workspace, (call, line) => (line === "npm test" ? vitest("1 passed (1)") : honest(call, line)));
     const rows = await runLessons({ plan: buildPlan(course()), workspace, commands, repos: { python: false, typescript: true }, log: () => {} });
-    expect(calls.map(shown)).toEqual(["npm install zod@^4", "npm install -D vitest@^5", "npm test", "npm install @anthropic-ai/sdk@^1.19", "bicep build main.bicep --outfile main.json", "npm run check", "npm test"]);
+    expect(calls.map(shown)).toEqual(["npm install --ignore-scripts zod@^4", "npm install --ignore-scripts -D vitest@^5", "npm test", "npm install --ignore-scripts @anthropic-ai/sdk@^1.19", "bicep build main.bicep --outfile main.json", "npm run check", "npm test"]);
     expect(rows.filter((row) => row.ok === null).map((row) => row.lesson)).toEqual(["setup", "l1", "c1"]);
   });
 
@@ -195,7 +196,7 @@ describe("runFinished", () => {
     const workspace = tempWorkspace();
     const { commands, calls } = fakeCommands(workspace, answers);
     const rows = await runFinished(options(workspace, commands));
-    expect(calls.map(shown)).toEqual(["bicep build main.bicep --outfile main.json", "uv sync --locked", "npm ci", "uv run pytest -q", "npm run check", "npm test"]);
+    expect(calls.map(shown)).toEqual(["bicep build main.bicep --outfile main.json", "uv sync --locked", "npm ci --ignore-scripts", "uv run pytest -q", "npm run check", "npm test"]);
     expect(brief(rows)).toEqual([
       "finished tree | pytest, whole suite | 9 passed, 2 skipped | 9 passed, 2 skipped | true",
       "finished tree | npm run check | clean | clean | true",
@@ -208,11 +209,11 @@ describe("runFinished", () => {
     const seen: string[] = [];
     const { commands } = fakeCommands(workspace, (call, line) => {
       if (line === "uv sync --locked") seen.push(readFileSync(join(call.cwd, "pyproject.toml"), "utf8"), readFileSync(join(call.cwd, "uv.lock"), "utf8"));
-      if (line === "npm ci") seen.push(readFileSync(join(call.cwd, "package.json"), "utf8"), readFileSync(join(call.cwd, "package-lock.json"), "utf8"));
+      if (line === "npm ci --ignore-scripts") seen.push(readFileSync(join(call.cwd, "package.json"), "utf8"), readFileSync(join(call.cwd, "package-lock.json"), "utf8"));
       return answers(call, line);
     });
     await runFinished(options(workspace, commands));
-    expect(seen).toEqual([LOCKED_PYPROJECT, "locked\n", LOCKED_PACKAGE, "{}\n"]);
+    expect(seen).toEqual([LOCKED_PYPROJECT, "version = 1\n", LOCKED_PACKAGE, NPM_LOCK]);
   });
 
   it("stops before any install when the committed locks don't fit the lessons", async () => {
@@ -246,7 +247,7 @@ describe("runFinished", () => {
     const typescript = tempWorkspace();
     const second = fakeCommands(typescript, answers);
     await runFinished(options(typescript, second.commands, { repos: { python: false, typescript: true } }));
-    expect(second.calls.map(shown)).toEqual(["bicep build main.bicep --outfile main.json", "npm ci", "npm run check", "npm test"]);
+    expect(second.calls.map(shown)).toEqual(["bicep build main.bicep --outfile main.json", "npm ci --ignore-scripts", "npm run check", "npm test"]);
   });
 
   it("with fresh installs, runs the lessons' own install lines in order and reads no lock file", async () => {
@@ -255,10 +256,10 @@ describe("runFinished", () => {
     const rows = await runFinished(options(workspace, commands, { fresh: true, root: tempFolder() }));
     expect(calls.map(shown)).toEqual([
       "bicep build main.bicep --outfile main.json",
-      "npm install zod@^4",
-      "npm install -D vitest@^5",
+      "npm install --ignore-scripts zod@^4",
+      "npm install --ignore-scripts -D vitest@^5",
       "uv add anthropic>=2.19,<3",
-      "npm install @anthropic-ai/sdk@^1.19",
+      "npm install --ignore-scripts @anthropic-ai/sdk@^1.19",
       "uv run pytest -q",
       "npm run check",
       "npm test",

@@ -252,6 +252,18 @@ describe("copyFolder", () => {
     expect(readdirSync(join(space.repo("rookery-ts"), "evals"))).toEqual(["cases.json"]);
   });
 
+  it("refuses to write through a link that sits inside the destination, and copies nothing", () => {
+    const space = workspace();
+    const outside = temp();
+    ws.writeFile(space, "rookery", "evals/a.json", "{}", false);
+    ws.writeFile(space, "rookery", "evals/sub/planted.txt", "x", false);
+    mkdirSync(join(space.repo("rookery-ts"), "evals"));
+    symlinkSync(outside, join(space.repo("rookery-ts"), "evals", "sub"));
+    expect(() => ws.copyFolder(space, "rookery", "evals", "rookery-ts")).toThrow(refused);
+    expect(readdirSync(outside)).toEqual([]);
+    expect(readdirSync(join(space.repo("rookery-ts"), "evals"))).toEqual(["sub"]);
+  });
+
   it("stops when the folder isn't there, is a file, or is the repo itself", () => {
     const space = workspace();
     ws.writeFile(space, "rookery", "notes.txt", "x", false);

@@ -163,6 +163,23 @@ describe("uv add and uv sync", () => {
   });
 });
 
+describe("a package spec that names a file", () => {
+  it.each(["thing.zip", "requests-2.26.0.tar.gz", "evil-1.0-py3-none-any.whl", "a.tar", "a.tgz", "a.tar.bz2", "a.tar.xz", "a.tar.zst", "a.tbz", "a.txz", "a.egg", "A.ZIP"])("is refused by uv add: %s", (name) => {
+    expect(() => match(`uv add ${name}`)).toThrow(`uv add with an argument that names an archive file, and only a package name is allowed: ${name}`);
+    expect(() => match(`uv add --dev ${name}`)).toThrow(expect.objectContaining({ exitCode: 2 }) as Error);
+  });
+
+  it.each(["evil.tgz", "payload.tar", "left-pad.tar.gz", "a.zip", "a.whl"])("is refused by npm install: %s", (name) => {
+    expect(() => match(`npm install ${name}`)).toThrow(`npm install with an argument that names an archive file, and only a package name is allowed: ${name}`);
+    expect(() => match(`npm install -D ${name}`)).toThrow(expect.objectContaining({ exitCode: 2 }) as Error);
+  });
+
+  it("still takes a package whose name only holds such letters", () => {
+    expect(match("uv add zipp tarsafe")).toEqual({ kind: "uv-add", dev: false, specs: ["zipp", "tarsafe"] });
+    expect(match("npm install tar adm-zip@^1")).toEqual({ kind: "npm-install", dev: false, specs: ["tar", "adm-zip@^1"] });
+  });
+});
+
 describe("npm install", () => {
   it("reads specs with scopes and ranges", () => {
     expect(match("npm install zod@^4")).toEqual({ kind: "npm-install", dev: false, specs: ["zod@^4"] });

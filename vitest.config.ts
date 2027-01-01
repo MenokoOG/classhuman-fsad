@@ -10,7 +10,7 @@ export default defineConfig({
     environment: "node",
     coverage: {
       provider: "v8",
-      include: ["src/**/*.{ts,tsx}"],
+      include: ["src/**/*.{ts,tsx}", "scripts/rebuild.mjs", "scripts/rebuild/**/*.mjs"],
       // Route files only compose tested parts. The end-to-end suite covers them.
       exclude: ["src/app/**"],
       reporter: ["text", "json-summary"],

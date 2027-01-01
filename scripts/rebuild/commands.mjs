@@ -32,6 +32,8 @@ const BRACES = /^([^{}]*)\{([^{}]+)\}([^{}]*)$/;
 const PYTHON_SPEC = /^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?(?:\[[A-Za-z0-9._-]+(?:,[A-Za-z0-9._-]+)*\])?(?:(?:===?|[<>!~]=|[<>])[A-Za-z0-9.*+!-]+(?:,(?:===?|[<>!~]=|[<>])[A-Za-z0-9.*+!-]+)*)?$/;
 /** An npm package: an optional scope, a name, an optional version or range. No URL, no path, no git ref, no option. */
 const NPM_SPEC = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*(?:@[~^]?\d[A-Za-z0-9.+-]*)?$/;
+/** A name both tools would read as a file in the current folder, not as a package. */
+const ARCHIVE = /\.(?:whl|egg|zip|tar|tgz|tbz2?|txz|tar\.[a-z0-9]+)$/i;
 
 const bad = (detail) => new RebuildError(detail);
 
@@ -61,7 +63,10 @@ function specsOf(args, flag, grammar, what) {
   const dev = args[0] === flag;
   const specs = dev ? args.slice(1) : args;
   if (specs.length === 0) throw bad(`${what} with nothing to install`);
-  for (const spec of specs) if (!grammar.test(spec)) throw bad(`${what} with an argument that isn't a plain package spec: ${spec}`);
+  for (const spec of specs) {
+    if (ARCHIVE.test(spec)) throw bad(`${what} with an argument that names an archive file, and only a package name is allowed: ${spec}`);
+    if (!grammar.test(spec)) throw bad(`${what} with an argument that isn't a plain package spec: ${spec}`);
+  }
   return { dev, specs };
 }
 

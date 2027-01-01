@@ -40,7 +40,7 @@ const load = (name: string): Promise<unknown> => import(/* @vite-ignore */ new U
 const { buildPlan } = (await load("plan")) as PlanModule;
 const report = (await load("report")) as Report;
 const { expectedTotals } = (await load("expected")) as Expected;
-const { lessonDependencies } = (await load("locks")) as Locks;
+const { lessonDependencies } = (await load("lock-faults")) as Locks;
 const { runLessons } = (await load("lessons")) as Lessons;
 
 const course = loadCourse();

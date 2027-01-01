@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-interface Counts { readonly passed: number; readonly failed: number; readonly skipped: number; readonly errors: number }
+interface Counts { readonly passed: number; readonly failed: number; readonly skipped: number; readonly errors: number; readonly other?: readonly string[] }
 
 /** The script's exports. It is plain JavaScript, so its shape is written down here. */
 interface Results {
@@ -31,6 +31,11 @@ describe("parsePytest", () => {
     ["color codes", `${ESC}[32m${ESC}[1m7 passed${ESC}[0m${ESC}[32m in 0.05s${ESC}[0m\n`, counts(7)],
   ])("reads %s", (_name, output, expected) => {
     expect(results.parsePytest(output)).toEqual(expected);
+  });
+
+  it("keeps every count no lesson states, as printed", () => {
+    expect(results.parsePytest("342 passed, 3 skipped, 2 xfailed, 1 xpassed, 5 deselected, 1 warning in 1.00s")).toEqual({ ...counts(342, 3), other: ["2 xfailed", "1 xpassed", "5 deselected"] });
+    expect(results.parseVitest("      Tests  38 passed | 1 expected fail (39)")).toEqual({ ...counts(38), other: ["1 expected fail"] });
   });
 
   it("takes the last summary line when the output holds 2", () => {
@@ -83,6 +88,7 @@ describe("showCounts", () => {
     expect(results.showCounts(counts(342, 3))).toBe("342 passed, 3 skipped");
     expect(results.showCounts(counts(34))).toBe("34 passed");
     expect(results.showCounts(counts(33, 2, 1, 4))).toBe("33 passed, 2 skipped, 1 failed, 4 errors");
+    expect(results.showCounts({ ...counts(33), other: ["5 deselected"] })).toBe("33 passed, 5 deselected");
     expect(results.showCounts(null)).toBe("no summary line");
   });
 });
@@ -101,6 +107,7 @@ describe("matches", () => {
     ["a failed test", counts(342, 3, 1), 1],
     ["an error", counts(342, 3, 0, 1), 1],
     ["the right numbers and a failing exit code", counts(342, 3), 1],
+    ["a count no lesson states", { ...counts(342, 3), other: ["5 deselected"] }, 0],
     ["a run that was killed", counts(342, 3), null],
   ])("is false for %s", (_name, found, code) => {
     expect(results.matches(stated, found, code)).toBe(false);

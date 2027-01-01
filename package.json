@@ -16,6 +16,11 @@
     "test": "vitest run --coverage",
     "serve:out": "node scripts/serve-out.mjs",
     "test:e2e": "playwright test",
+    "rebuild": "node scripts/rebuild.mjs --mode finished --repo all",
+    "rebuild:python": "node scripts/rebuild.mjs --mode finished --repo python",
+    "rebuild:typescript": "node scripts/rebuild.mjs --mode finished --repo typescript",
+    "rebuild:lessons": "node scripts/rebuild.mjs --mode lessons --repo all",
+    "rebuild:fresh": "node scripts/rebuild.mjs --mode finished --repo all --fresh",
     "scan:secrets": "node scripts/scan-secrets.mjs"
   },
   "dependencies": {

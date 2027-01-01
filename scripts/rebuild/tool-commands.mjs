@@ -7,6 +7,8 @@ import { bicepEnv } from "./tools.mjs";
 import { confine } from "./workspace.mjs";
 
 const TAIL_LINES = 40;
+/** A package a lesson installs never runs an install script of its own. The lesson packages pass their checks and tests without one. */
+const NO_SCRIPTS = "--ignore-scripts";
 const tail = (result) => `${result.stdout}\n${result.stderr}`.trim().split("\n").slice(-TAIL_LINES).join("\n");
 
 /**
@@ -33,11 +35,12 @@ export function toolCommands({ workspace, tools, exec = run, log }) {
   }
 
   const dev = (flag, on) => (on ? [flag] : []);
+  const npm = (args) => must(`npm ${args.join(" ")}`, tools.npm, args, typescript, LIMITS.installMs);
   return {
     uvAdd: (isDev, specs) => must(`uv add ${[...dev("--dev", isDev), ...specs].join(" ")}`, tools.uv, ["add", ...dev("--dev", isDev), ...specs], python, LIMITS.installMs),
     uvSync: (locked) => must(`uv sync${locked ? " --locked" : ""}`, tools.uv, ["sync", ...dev("--locked", locked)], python, LIMITS.installMs),
-    npmInstall: (isDev, specs) => must(`npm install ${[...dev("-D", isDev), ...specs].join(" ")}`, tools.npm, ["install", ...dev("-D", isDev), ...specs], typescript, LIMITS.installMs),
-    npmCi: () => must("npm ci", tools.npm, ["ci"], typescript, LIMITS.installMs),
+    npmInstall: (isDev, specs) => npm(["install", NO_SCRIPTS, ...dev("-D", isDev), ...specs]),
+    npmCi: () => npm(["ci", NO_SCRIPTS]),
     /** The Bicep CLI alone stands in for `az bicep build`. Both paths stay inside the repo. */
     bicepBuild(repo, file, outfile) {
       const cwd = workspace.repo(repo);

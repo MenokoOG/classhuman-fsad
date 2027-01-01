@@ -3,20 +3,24 @@
 /** Color codes a runner adds when it thinks a person is watching. */
 const COLOR = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*[A-Za-z]`, "g");
 const PYTEST_SUMMARY = /^(?:=+ )?(.*?) in \d+(?:\.\d+)?s(?: \([\d:]+\))?(?: =+)?$/;
-const PYTEST_ITEM = /(\d+) (passed|failed|skipped|errors?)\b/g;
 const VITEST_SUMMARY = /^\s*Tests\s+(.+?)\s+\((\d+)\)\s*$/;
-const VITEST_ITEM = /(\d+) (passed|failed|skipped|todo)\b/g;
+const ITEM = /(\d+) ([a-z]+(?: fail)?)/g;
 
-/** @typedef {{ passed: number, failed: number, skipped: number, errors: number }} Counts */
+/**
+ * @typedef {{ passed: number, failed: number, skipped: number, errors: number, other?: string[] }} Counts
+ *   `other` holds each count no lesson states, such as `5 deselected` or `1 xpassed`, as printed.
+ */
 
-function tally(text, item) {
+function tally(text) {
   const counts = { passed: 0, failed: 0, skipped: 0, errors: 0 };
-  for (const [, number, word] of text.matchAll(item)) {
+  const other = [];
+  for (const [whole, number, word] of text.matchAll(ITEM)) {
     if (word === "passed" || word === "failed") counts[word] += Number(number);
     else if (word === "skipped" || word === "todo") counts.skipped += Number(number);
-    else counts.errors += Number(number);
+    else if (word === "error" || word === "errors") counts.errors += Number(number);
+    else if (word !== "warning" && word !== "warnings") other.push(whole);
   }
-  return counts;
+  return other.length > 0 ? { ...counts, other } : counts;
 }
 
 /** Every line of a runner's output, with color codes and outer spaces removed. */
@@ -50,7 +54,7 @@ export function vitestSummary(output) {
  */
 export function parsePytest(output) {
   const summary = pytestSummary(output);
-  return summary === null ? null : tally(PYTEST_SUMMARY.exec(summary)?.[1] ?? "", PYTEST_ITEM);
+  return summary === null ? null : tally(PYTEST_SUMMARY.exec(summary)?.[1] ?? "");
 }
 
 /**
@@ -61,24 +65,27 @@ export function parsePytest(output) {
  */
 export function parseVitest(output) {
   const summary = vitestSummary(output);
-  return summary === null ? null : tally(VITEST_SUMMARY.exec(summary)?.[1] ?? "", VITEST_ITEM);
+  return summary === null ? null : tally(VITEST_SUMMARY.exec(summary)?.[1] ?? "");
 }
 
 /** `342 passed, 3 skipped`, with failures and errors added when there are any. */
 export function showCounts(counts) {
   if (counts === null) return "no summary line";
-  const extra = [counts.skipped > 0 ? `${counts.skipped} skipped` : "", counts.failed > 0 ? `${counts.failed} failed` : "", counts.errors > 0 ? `${counts.errors} errors` : ""].filter(Boolean);
+  const extra = [counts.skipped > 0 ? `${counts.skipped} skipped` : "", counts.failed > 0 ? `${counts.failed} failed` : "", counts.errors > 0 ? `${counts.errors} errors` : "", ...(counts.other ?? [])].filter(Boolean);
   return [`${counts.passed} passed`, ...extra].join(", ");
 }
 
+/** True when a run holds passed and skipped tests only. */
+export const clean = (found) => found.failed === 0 && found.errors === 0 && found.other === undefined;
+
 /**
  * True when a run matches a stated count exactly: the same passed and
- * skipped numbers, nothing failed, no error, and exit code 0.
+ * skipped numbers, nothing failed, no error, no other kind of count, and exit code 0.
  *
  * @param {{ passed: number, skipped: number }} stated
  * @param {Counts | null} found
  * @param {number | null} code The runner's exit code.
  */
 export function matches(stated, found, code) {
-  return found !== null && code === 0 && found.passed === stated.passed && found.skipped === stated.skipped && found.failed === 0 && found.errors === 0;
+  return found !== null && code === 0 && found.passed === stated.passed && found.skipped === stated.skipped && clean(found);
 }

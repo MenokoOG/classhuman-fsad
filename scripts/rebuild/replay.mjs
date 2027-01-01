@@ -47,24 +47,39 @@ async function runCommand({ repo, action }, { workspace, commands, installs, rep
 }
 
 /**
+ * The same failure with the lesson, the step and the thing that failed in
+ * front. The file system's own errors, such as a file where a folder should
+ * be, come from the content too, so they get the same words. Any other error
+ * is a bug in this script and passes through as it is.
+ */
+function located(cause, where, what) {
+  const fromFiles = cause instanceof Error && "syscall" in cause;
+  if (!(cause instanceof RebuildError) && !fromFiles) return cause;
+  return new RebuildError(`${where.lessonId}, step ${where.stepId}: ${what}: ${cause.message}`, cause instanceof RebuildError ? cause.exitCode : 2);
+}
+
+/**
  * Carry out a write, an allowed command or a skip, and log it. Counts and
  * type checks belong to the mode that runs the tests, so they aren't taken here.
  *
  * @param {import("./plan.mjs").Action} action
  * @param {ReplayContext} context
- * @throws {RebuildError} when a path leaves the workspace, a file is missing, or a program fails.
+ * @throws {RebuildError} naming the lesson and the step, when a path leaves the workspace, a file can't be written, or a program fails.
  */
 export async function applyAction(action, context) {
   if (action.type === "write") {
-    writeFile(context.workspace, action.repo, action.path, action.code, action.append);
+    try {
+      writeFile(context.workspace, action.repo, action.path, action.code, action.append);
+    } catch (cause) {
+      throw located(cause, action, `file ${action.fileId}`);
+    }
     context.log(describe(action));
   } else if (action.type === "skip") context.log(describe(action));
   else if (action.type === "run") {
     try {
       context.log(describe(action, await runCommand(action, context)));
     } catch (cause) {
-      if (!(cause instanceof RebuildError)) throw cause;
-      throw new RebuildError(`${action.lessonId}, step ${action.stepId}: "${action.text}": ${cause.message}`, cause.exitCode);
+      throw located(cause, action, `"${action.text}"`);
     }
   } else throw new RebuildError(`a "${action.type}" action can't be replayed`);
 }
