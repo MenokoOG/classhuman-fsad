@@ -1,0 +1,225 @@
+{
+  "about": "Every place a tracked file may hold the word \"outpost\", in any letter case. tests/integration/source-scan.test.ts reads it. A use is allowed when its line, in that file, holds the text given here around the word. To add a use, add the file, the exact text and the reason. An entry that matches no line fails the test, so take an entry out when its line goes.",
+  "entries": [
+    {
+      "file": "content/course.md",
+      "text": "It follows the Outpost 9 Python course.",
+      "why": "The course text, as the owner wrote it in the source page."
+    },
+    {
+      "file": "content/pages/home.md",
+      "text": "Come from [Outpost 9](https://menokoog.github.io/classhuman-outpost9/), or bring solid Python.",
+      "why": "The course text, as the owner wrote it in the source page."
+    },
+    {
+      "file": "content/pages/about.md",
+      "text": "It follows [Outpost 9](https://menokoog.github.io/classhuman-outpost9/), our Python onboarding course.",
+      "why": "The course text, as the owner wrote it in the source page."
+    },
+    {
+      "file": "content/pages/exam-maps.md",
+      "text": "Outposts, Wavelength, a CodePipeline GenAI gateway",
+      "why": "AWS Outposts, a product named in the AWS exam guide. It isn't the course."
+    },
+    {
+      "file": "public/manifest.webmanifest",
+      "text": "It follows the Outpost 9 Python course.",
+      "why": "The course description. The web app manifest must carry the same text as course.md."
+    },
+    {
+      "file": "README.md",
+      "text": "the follow-on course to Outpost 9",
+      "why": "Says which course this one follows."
+    },
+    {
+      "file": "docs/adr/0001-record-architecture-decisions.md",
+      "text": "The site follows the pattern of classHuman AI's Outpost 9 course site",
+      "why": "Says where this site's pattern came from."
+    },
+    {
+      "file": "docs/adr/0002-content-format.md",
+      "text": "The site follows the pattern of classHuman AI's Outpost 9 course site",
+      "why": "Says where this site's pattern came from."
+    },
+    {
+      "file": "docs/adr/0002-content-format.md",
+      "text": "This is what Outpost 9 does",
+      "why": "Says how this site differs from the site it follows, or why a choice matches it."
+    },
+    {
+      "file": "docs/adr/0003-progress-model-and-file.md",
+      "text": "The site follows the pattern of classHuman AI's Outpost 9 course site",
+      "why": "Says where this site's pattern came from."
+    },
+    {
+      "file": "docs/adr/0003-progress-model-and-file.md",
+      "text": "Outpost 9 writes `- <id>: <title>`",
+      "why": "Says how this site differs from the site it follows, or why a choice matches it."
+    },
+    {
+      "file": "docs/adr/0003-progress-model-and-file.md",
+      "text": "An Outpost 9 progress file lands here.",
+      "why": "Says how this site differs from the site it follows, or why a choice matches it."
+    },
+    {
+      "file": "docs/adr/0003-progress-model-and-file.md",
+      "text": "Outpost 9 writes them into the file",
+      "why": "Says how this site differs from the site it follows, or why a choice matches it."
+    },
+    {
+      "file": "docs/adr/0003-progress-model-and-file.md",
+      "text": "Keep Outpost 9's state and add the 2 new lists to it.",
+      "why": "Says how this site differs from the site it follows, or why a choice matches it."
+    },
+    {
+      "file": "docs/adr/0003-progress-model-and-file.md",
+      "text": "Reading an Outpost 9 file",
+      "why": "Says how this site differs from the site it follows, or why a choice matches it."
+    },
+    {
+      "file": "docs/adr/0004-browser-hardening.md",
+      "text": "The site follows the pattern of classHuman AI's Outpost 9 course site",
+      "why": "Says where this site's pattern came from."
+    },
+    {
+      "file": "docs/adr/0004-browser-hardening.md",
+      "text": "Outpost 9 among them",
+      "why": "Says how this site differs from the site it follows, or why a choice matches it."
+    },
+    {
+      "file": "docs/adr/0004-browser-hardening.md",
+      "text": "Outpost 9 is served the same way",
+      "why": "Says how this site differs from the site it follows, or why a choice matches it."
+    },
+    {
+      "file": "docs/adr/0004-browser-hardening.md",
+      "text": "Outpost 9's check is the pattern",
+      "why": "Says how this site differs from the site it follows, or why a choice matches it."
+    },
+    {
+      "file": "docs/adr/0004-browser-hardening.md",
+      "text": "Outpost 9's policy script does its work when it's imported",
+      "why": "Says how this site differs from the site it follows, or why a choice matches it."
+    },
+    {
+      "file": "docs/adr/0004-browser-hardening.md",
+      "text": "The worker is Outpost 9's with 2 lines changed",
+      "why": "Says how this site differs from the site it follows, or why a choice matches it."
+    },
+    {
+      "file": "docs/adr/0004-browser-hardening.md",
+      "text": "Outpost 9 tried `workbox-build` 7.4.1 first",
+      "why": "Says how this site differs from the site it follows, or why a choice matches it."
+    },
+    {
+      "file": "docs/adr/0004-browser-hardening.md",
+      "text": "The owner chose the project site address for Outpost 9",
+      "why": "Says how this site differs from the site it follows, or why a choice matches it."
+    },
+    {
+      "file": "docs/adr/0004-browser-hardening.md",
+      "text": "Keeping Outpost 9's style check as it is.",
+      "why": "Says how this site differs from the site it follows, or why a choice matches it."
+    },
+    {
+      "file": "docs/adr/0005-app-icons.md",
+      "text": "Outpost 9, the site this one follows",
+      "why": "Says where this site's pattern came from."
+    },
+    {
+      "file": "tests/unit/lib/stored-flag.test.ts",
+      "text": "classhuman-outpost9:trainer-notes:v1",
+      "why": "A storage isolation seed: another site's key or path on the shared origin, which this site must leave alone."
+    },
+    {
+      "file": "tests/unit/progress/progress-store.test.ts",
+      "text": "classhuman-outpost9:progress:v1",
+      "why": "A storage isolation seed: another site's key or path on the shared origin, which this site must leave alone."
+    },
+    {
+      "file": "tests/unit/progress/progress-store.test.ts",
+      "text": "an Outpost 9 state",
+      "why": "The wrong-format fixture: another course's progress file or saved state, which this site must refuse."
+    },
+    {
+      "file": "tests/unit/progress/validate-progress-state.test.ts",
+      "text": "an Outpost 9 state",
+      "why": "The wrong-format fixture: another course's progress file or saved state, which this site must refuse."
+    },
+    {
+      "file": "tests/unit/scripts/service-worker-template.test.ts",
+      "text": "\"/classhuman-outpost9/\"",
+      "why": "A storage isolation seed: another site's key or path on the shared origin, which this site must leave alone."
+    },
+    {
+      "file": "tests/unit/progress-file/file-samples.ts",
+      "text": "A progress file as Outpost 9 writes one",
+      "why": "The wrong-format fixture: another course's progress file or saved state, which this site must refuse."
+    },
+    {
+      "file": "tests/unit/progress-file/file-samples.ts",
+      "text": "OUTPOST9_FILE",
+      "why": "The wrong-format fixture: another course's progress file or saved state, which this site must refuse."
+    },
+    {
+      "file": "tests/unit/progress-file/file-samples.ts",
+      "text": "format: outpost9-progress",
+      "why": "The wrong-format fixture: another course's progress file or saved state, which this site must refuse."
+    },
+    {
+      "file": "tests/unit/progress-file/file-samples.ts",
+      "text": "courseId: outpost9-python",
+      "why": "The wrong-format fixture: another course's progress file or saved state, which this site must refuse."
+    },
+    {
+      "file": "tests/unit/progress-file/file-samples.ts",
+      "text": "# Outpost 9 progress",
+      "why": "The wrong-format fixture: another course's progress file or saved state, which this site must refuse."
+    },
+    {
+      "file": "tests/unit/progress-file/file-samples.ts",
+      "text": "Your progress in the Outpost 9 Python course.",
+      "why": "The wrong-format fixture: another course's progress file or saved state, which this site must refuse."
+    },
+    {
+      "file": "tests/unit/progress-file/parse-progress.test.ts",
+      "text": "OUTPOST9_FILE",
+      "why": "The wrong-format fixture: another course's progress file or saved state, which this site must refuse."
+    },
+    {
+      "file": "tests/unit/progress-file/parse-progress.test.ts",
+      "text": "WRONG_FORMAT: an Outpost 9 progress file",
+      "why": "The wrong-format fixture: another course's progress file or saved state, which this site must refuse."
+    },
+    {
+      "file": "tests/unit/progress-file/parse-progress.test.ts",
+      "text": "its format is \"outpost9-progress\"",
+      "why": "The wrong-format fixture: another course's progress file or saved state, which this site must refuse."
+    },
+    {
+      "file": "tests/unit/progress-file/parse-progress.test.ts",
+      "text": "format: outpost9-progress",
+      "why": "The wrong-format fixture: another course's progress file or saved state, which this site must refuse."
+    },
+    {
+      "file": "tests/unit/progress-file/parse-progress.test.ts",
+      "text": "kind: outpost9-progress",
+      "why": "The wrong-format fixture: another course's progress file or saved state, which this site must refuse."
+    },
+    {
+      "file": "tests/integration/source-scan.test.ts",
+      "text": "\"tests/integration/outpost-allowlist.json\"",
+      "why": "The scan's own words for what it looks for."
+    },
+    {
+      "file": "tests/integration/source-scan.test.ts",
+      "text": "the word \"Outpost\"",
+      "why": "The scan's own words for what it looks for."
+    },
+    {
+      "file": "tests/integration/source-scan.test.ts",
+      "text": "const WORD = /outpost/gi;",
+      "why": "The scan's own words for what it looks for."
+    }
+  ]
+}
