@@ -116,3 +116,9 @@
 
 /* An exam's section on the exam maps page. Its heading bar brings most of the gap above it. */
 .exam { margin-top: 12px; }
+
+/* The pages the site explains itself on: room under each heading, and plain lists. */
+.prose h2 { margin-bottom: 12px; }
+.prose h3 { margin: 22px 0 6px; }
+.points { margin: 0 0 12px; padding-left: 20px; }
+.points li { max-width: 70ch; margin-bottom: 6px; }

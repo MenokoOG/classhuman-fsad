@@ -12,3 +12,5 @@ import "./cases/stage-page.cases";
 import "./cases/exam-maps-page.cases";
 import "./cases/content-pages.cases";
 import "./cases/offline-not-found.cases";
+import "./cases/progress-page.cases";
+import "./cases/how-it-works-page.cases";
