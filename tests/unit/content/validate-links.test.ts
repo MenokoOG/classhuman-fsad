@@ -81,25 +81,40 @@ describe("validateLinks", () => {
 
     const SETUP = "content/stages/01-wake-the-rookery/lessons/setup.md";
     expect(validateLinks(course as Course).map((error) => `${error.file}:${error.line} ${error.detail.split(" ")[2]}`)).toEqual([
-      "content/pages/finder.md:0 lesson:finder",
-      "content/pages/home.md:0 lesson:home",
+      "content/pages/finder.md:7 lesson:finder",
+      "content/pages/home.md:13 lesson:home",
       "content/pages/laws.md:12 lesson:page",
-      `${SETUP}:0 lesson:lede`,
+      `${SETUP}:10 lesson:lede`,
       `${SETUP}:17 lesson:small`,
       `${SETUP}:22 lesson:docs`,
       `${SETUP}:28 lesson:fact`,
       `${SETUP}:31 lesson:head`,
       `${SETUP}:33 lesson:group`,
       `${SETUP}:34 lesson:cell`,
-      `${SETUP}:36 lesson:note`,
+      `${SETUP}:37 lesson:note`,
       `${SETUP}:45 lesson:answer`,
       `${SETUP}:48 lesson:list`,
       `${SETUP}:50 lesson:quote`,
-      `${SETUP}:65 lesson:fix`,
       `${SETUP}:75 lesson:check`,
+      `${SETUP}:77 lesson:fix`,
       `${SETUP}:81 lesson:question`,
       `${SETUP}:90 lesson:criterion`,
-      "content/stages/01-wake-the-rookery/stage.md:0 lesson:stage",
+      "content/stages/01-wake-the-rookery/stage.md:18 lesson:stage",
+    ]);
+  });
+
+  it("falls back to the block's own line, or the file, for text no parser placed", () => {
+    const course = smallCourse();
+    const setup = lessonOf(course, "setup");
+    const bad = (id: string): Draft<Inline>[] => [link({ kind: "lesson", lessonId: id })];
+    blockOf(setup.teach, "note").text = bad("note");
+    (blockOf(setup.steps, "steps").steps[0] as Draft<Step>).fix = bad("fix");
+    setup.lede = bad("lede");
+    const SETUP = "content/stages/01-wake-the-rookery/lessons/setup.md";
+    expect(validateLinks(course as Course).map((error) => `${error.file}:${error.line} ${error.detail.split(" ")[2]}`)).toEqual([
+      `${SETUP}:0 lesson:lede`,
+      `${SETUP}:36 lesson:note`,
+      `${SETUP}:65 lesson:fix`,
     ]);
   });
 });

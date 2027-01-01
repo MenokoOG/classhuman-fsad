@@ -1,9 +1,10 @@
+import { lineOf } from "./source-lines.ts";
 import type { Block, Course, InlineText, Lesson, Step } from "./types.ts";
 
 /** A block with the content file it sits in. `lesson` is null on a page. */
 export interface PlacedBlock { readonly file: string; readonly lesson: Lesson | null; readonly block: Block }
 
-/** One run of inline text with where it sits. `line` is 0 for a header value. `field` names the key or block kind. */
+/** One run of inline text with where it sits. `line` is 0 only when no parser placed the text. `field` names the key or block kind. */
 export interface PlacedText { readonly file: string; readonly line: number; readonly field: string; readonly text: InlineText }
 
 type LineText = Omit<PlacedText, "file">;
@@ -41,7 +42,11 @@ export function placedBlocks(course: Course): PlacedBlock[] {
   return placed;
 }
 
-/** The inline text a block holds itself, each run with its own file line. Nested blocks aren't followed. */
+/**
+ * The inline text a block holds itself, each run with its own file line.
+ * Nested blocks aren't followed. A note's paragraph and a step's `Fix: ` sit
+ * below their block's first line, so their line comes from the line table.
+ */
 function blockTexts(block: Block): LineText[] {
   const { kind: field, line } = block;
   const rows = (texts: readonly InlineText[], first: number): LineText[] => texts.map((text, index) => ({ line: first + index, field, text }));
@@ -49,8 +54,9 @@ function blockTexts(block: Block): LineText[] {
     case "paragraph":
     case "small":
     case "quote":
-    case "note":
       return [{ line, field, text: block.text }];
+    case "note":
+      return [{ line: lineOf(block.text) || line, field, text: block.text }];
     case "list":
       return rows(block.items, line);
     case "docs":
@@ -69,7 +75,7 @@ function blockTexts(block: Block): LineText[] {
     case "steps":
       return block.steps.flatMap((step) => [
         ...step.items.flatMap((item) => (item.kind === "check" ? [{ line: item.line, field: "Check", text: item.text }] : [])),
-        { line: step.line, field: "Fix", text: step.fix },
+        { line: lineOf(step.fix) || step.line, field: "Fix", text: step.fix },
       ]);
     default:
       return [];
@@ -78,7 +84,7 @@ function blockTexts(block: Block): LineText[] {
 
 /** Every run of inline text in the course: header values, stage paragraphs and every block. */
 export function placedTexts(course: Course): PlacedText[] {
-  const header = (file: string, field: string, text: InlineText): PlacedText => ({ file, line: 0, field, text });
+  const header = (file: string, field: string, text: InlineText): PlacedText => ({ file, line: lineOf(text), field, text });
   return [
     header(course.home.file, "lede", course.home.lede),
     header(course.home.file, "pathIntro", course.home.pathIntro),

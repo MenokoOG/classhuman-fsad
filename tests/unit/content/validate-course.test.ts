@@ -214,8 +214,12 @@ describe("validateCourse", () => {
   it("V21: the finder and the map have rows", () => {
     expect(messages((course) => { course.finder.situations = []; })).toEqual(["content/pages/finder.md: V21: the finder has no situation"]);
     expect(messages((course) => { (course.finder.situations[0] as Draft<Course>["finder"]["situations"][number]).hits = []; }))
-      .toEqual(['content/pages/finder.md: V21: the situation "I am new" has no hit']);
+      .toEqual(['content/pages/finder.md:10: V21: the situation "I am new" has no hit']);
     expect(messages((course) => { course.mapRows.push({ title: "Empty", stageIds: [] }); })).toEqual(['content/course.md: V21: the map row "Empty" has no stage']);
+    expect(messages((course) => { (course.mapRows[1] as Draft<Course>["mapRows"][number]).stageIds = []; })).toEqual([
+      'content/course.md: V23: the map lists the stage "raise-the-second-nest" 0 times; it belongs in exactly 1 row',
+      'content/course.md:19: V21: the map row "TypeScript" has no stage',
+    ]);
     expect(faults((course) => { course.mapRows = []; }).map((error) => error.field)).toEqual(["V21", "V23", "V23"]);
   });
 
@@ -226,15 +230,15 @@ describe("validateCourse", () => {
 
   it("V23: the map lists every stage exactly once", () => {
     const row = (course: Draft<Course>, index: number) => course.mapRows[index] as Draft<Course>["mapRows"][number];
-    expect(messages((course) => { row(course, 1).stageIds.push("wake-the-rookery"); })).toEqual(['content/course.md: V23: the map lists the stage "wake-the-rookery" 2 times; it belongs in exactly 1 row']);
+    expect(messages((course) => { row(course, 1).stageIds.push("wake-the-rookery"); })).toEqual(['content/course.md:19: V23: the map lists the stage "wake-the-rookery" 2 times; it belongs in exactly 1 row']);
     expect(messages((course) => { course.mapRows.pop(); })).toEqual(['content/course.md: V23: the map lists the stage "raise-the-second-nest" 0 times; it belongs in exactly 1 row']);
-    expect(messages((course) => { row(course, 0).stageIds.push("moon-base"); })).toEqual(['content/course.md: V23: the map names "moon-base", which isn\'t a stage']);
+    expect(messages((course) => { row(course, 0).stageIds.push("moon-base"); })).toEqual(['content/course.md:18: V23: the map names "moon-base", which isn\'t a stage']);
   });
 
   it("V24: a finder hit names a lesson that has a finderLabel", () => {
     const hit = (course: Draft<Course>) => (course.finder.situations[0] as Draft<Course>["finder"]["situations"][number]).hits[0] as { lessonId: string };
-    expect(messages((course) => { hit(course).lessonId = "zz"; })).toEqual(['content/pages/finder.md: V24: the hit "zz" names no lesson']);
-    expect(messages((course) => { hit(course).lessonId = "t0"; })).toEqual(['content/pages/finder.md: V24: the hit "t0" names a lesson with no finderLabel']);
+    expect(messages((course) => { hit(course).lessonId = "zz"; })).toEqual(['content/pages/finder.md:11: V24: the hit "zz" names no lesson']);
+    expect(messages((course) => { hit(course).lessonId = "t0"; })).toEqual(['content/pages/finder.md:11: V24: the hit "t0" names a lesson with no finderLabel']);
   });
 
   it("V25: heading anchors are slugs and unique on their page", () => {

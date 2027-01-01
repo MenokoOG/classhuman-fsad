@@ -69,9 +69,9 @@ function stopOn(errors: readonly ContentError[]): void {
 }
 
 /**
- * Build time only. List and read `content/`, run the 4 passes of spec 3.3 and
- * return the course: the layout, the raw text, the parsers, then the rules
- * that need the whole course. The load stops after the first pass that finds
+ * Build time only. List and read `content/`, run the 4 passes and return the
+ * course: the layout, the raw text, the parsers, then the rules that need
+ * the whole course. The load stops after the first pass that finds
  * a fault. A good course is kept, so each root is read once per process.
  *
  * @param root the repo root: the folder that holds `content/` and package.json.

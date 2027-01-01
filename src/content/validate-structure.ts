@@ -1,4 +1,5 @@
 import { ContentError } from "./content-errors.ts";
+import { lineOf } from "./source-lines.ts";
 import { courseLessons } from "./walk-course.ts";
 import type { Course } from "./types.ts";
 
@@ -43,34 +44,40 @@ function repeatFaults(what: string, items: readonly { readonly id: string; reado
   });
 }
 
-/** Rules V21 and V23 for the flight map in course.md. */
+/** Rules V21 and V23 for the flight map in course.md. A fault in a row names that row's line. */
 function mapFaults(course: Course): ContentError[] {
-  const fault = (rule: string, detail: string): ContentError => new ContentError(course.file, 0, rule, detail);
-  const errors = course.mapRows.filter((row) => row.stageIds.length === 0).map((row) => fault("V21", `the map row "${row.title}" has no stage`));
-  if (course.mapRows.length === 0) errors.push(fault("V21", "the map has no row"));
-  const listed = course.mapRows.flatMap((row) => row.stageIds);
+  const fault = (line: number, rule: string, detail: string): ContentError => new ContentError(course.file, line, rule, detail);
+  const errors = course.mapRows.filter((row) => row.stageIds.length === 0).map((row) => fault(lineOf(row), "V21", `the map row "${row.title}" has no stage`));
+  if (course.mapRows.length === 0) errors.push(fault(0, "V21", "the map has no row"));
   const stageIds = new Set(course.stages.map((stage) => stage.id));
   for (const id of stageIds) {
-    const times = listed.filter((stageId) => stageId === id).length;
-    if (times !== 1) errors.push(fault("V23", `the map lists the stage "${id}" ${times} times; it belongs in exactly 1 row`));
+    const rows = course.mapRows.filter((row) => row.stageIds.includes(id));
+    const times = rows.reduce((sum, row) => sum + row.stageIds.filter((stageId) => stageId === id).length, 0);
+    // A stage no row lists is a fault of the whole map. One listed twice is named on the last row that lists it.
+    const last = rows.at(-1);
+    if (times !== 1) errors.push(fault(last ? lineOf(last) : 0, "V23", `the map lists the stage "${id}" ${times} times; it belongs in exactly 1 row`));
   }
-  for (const id of new Set(listed)) {
-    if (!stageIds.has(id)) errors.push(fault("V23", `the map names "${id}", which isn't a stage`));
+  const unknown = new Set<string>();
+  for (const row of course.mapRows) {
+    for (const id of row.stageIds) {
+      if (!stageIds.has(id) && !unknown.has(id)) errors.push(fault(lineOf(row), "V23", `the map names "${id}", which isn't a stage`));
+      unknown.add(id);
+    }
   }
   return errors;
 }
 
-/** Rules V21 and V24 for the problem finder. */
+/** Rules V21 and V24 for the problem finder. A fault in a situation or a hit names its line. */
 function finderFaults(course: Course): ContentError[] {
   const { file, situations } = course.finder;
   const lessons = new Map(courseLessons(course).map((lesson) => [lesson.id, lesson]));
   const errors = situations.length === 0 ? [new ContentError(file, 0, "V21", "the finder has no situation")] : [];
   for (const situation of situations) {
-    if (situation.hits.length === 0) errors.push(new ContentError(file, 0, "V21", `the situation "${situation.text}" has no hit`));
+    if (situation.hits.length === 0) errors.push(new ContentError(file, lineOf(situation), "V21", `the situation "${situation.text}" has no hit`));
     for (const hit of situation.hits) {
       const lesson = lessons.get(hit.lessonId);
-      if (!lesson) errors.push(new ContentError(file, 0, "V24", `the hit "${hit.lessonId}" names no lesson`));
-      else if (lesson.finderLabel === null) errors.push(new ContentError(file, 0, "V24", `the hit "${hit.lessonId}" names a lesson with no finderLabel`));
+      if (!lesson) errors.push(new ContentError(file, lineOf(hit), "V24", `the hit "${hit.lessonId}" names no lesson`));
+      else if (lesson.finderLabel === null) errors.push(new ContentError(file, lineOf(hit), "V24", `the hit "${hit.lessonId}" names a lesson with no finderLabel`));
     }
   }
   return errors;

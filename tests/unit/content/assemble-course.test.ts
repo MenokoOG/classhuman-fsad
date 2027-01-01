@@ -74,12 +74,28 @@ describe("assembleCourse", () => {
     expect(errors.map((error) => `${error.file}:${error.line}`)).toEqual([`${STAGE_2}lessons/t0.md:14`, `${STAGE_2}stage.md:12`]);
   });
 
-  it("skips a broken stage's lessons when the stage.md names no repo", () => {
+  it("still parses a broken stage's lessons when the stage.md names no repo, so 1 run names every broken file", () => {
     const { errors } = assembled((files) => {
       change(`${STAGE_2}stage.md`, "repo: rookery-ts", "repo: other")(files);
       change(`${STAGE_2}lessons/t0.md`, "A paragraph.", "A `paragraph.")(files);
     });
+    expect(errors.map((error) => `${error.file}:${error.line}: ${error.field}`)).toEqual([`${STAGE_2}lessons/t0.md:14: paragraph`, `${STAGE_2}stage.md:8: repo`]);
+  });
+
+  it.each(["rookery", "rookery-ts"])("reports no fault a lesson only has under the wrong repo, when the stage.md names none: a file with repo=%j", (repo) => {
+    const { errors } = assembled((files) => {
+      change(`${STAGE_2}stage.md`, "repo: rookery-ts", "repo: other")(files);
+      change(`${STAGE_2}lessons/t0.md`, 'path="package.json" lang="json"', `path="${repo}/package.json" lang="json" repo="${repo}"`)(files);
+    });
     expect(errors.map((error) => `${error.file}:${error.line}: ${error.field}`)).toEqual([`${STAGE_2}stage.md:8: repo`]);
+  });
+
+  it("still reports a repo that repeats the stage's, when a broken stage.md names its repo", () => {
+    const { errors } = assembled((files) => {
+      change(`${STAGE_2}stage.md`, "## Blurb", "## Blurp")(files);
+      change(`${STAGE_2}lessons/t0.md`, 'path="package.json" lang="json"', 'path="rookery-ts/package.json" lang="json" repo="rookery-ts"')(files);
+    });
+    expect(errors.map((error) => `${error.file}:${error.line}: ${error.field}`)).toEqual([`${STAGE_2}lessons/t0.md:30: file`, `${STAGE_2}stage.md:12: section`]);
   });
 
   it("reports a file the course needs and the listing doesn't have", () => {

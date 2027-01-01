@@ -1,7 +1,7 @@
 import { aboutPath, examMapsPath, filePath, finderPath, homePath, lessonPath, testedPath } from "../lib/routes.ts";
 import type { LinkTarget, PageId } from "./types.ts";
 
-/** The anchors the home page always has (spec 2.5). The laws and setup pages are 2 of its sections. */
+/** The anchors the home page always has. The laws and setup pages are 2 of its sections. */
 export const HOME_ANCHORS: readonly string[] = ["path", "rules", "setup"];
 
 /** Where each page file is shown. */
@@ -21,7 +21,7 @@ export function lessonIdOfFile(fileId: string): string {
 }
 
 /**
- * The href for a link target (spec 2.5). In-course links come back as
+ * The href for a link target. In-course links come back as
  * app-relative paths, and `next/link` adds the base path. A file on the page
  * the link sits on comes back as a bare `#f-K-N`.
  *

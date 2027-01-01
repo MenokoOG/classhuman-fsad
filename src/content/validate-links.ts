@@ -3,7 +3,7 @@ import { HOME_ANCHORS } from "./resolve-link.ts";
 import { courseLessons, placedTexts } from "./walk-course.ts";
 import type { Course, LinkTarget } from "./types.ts";
 
-/** The `https` grammar of spec 2.5: no space, quote, bracket or parenthesis. */
+/** The `https` link grammar: no space, quote, bracket or parenthesis. */
 const HTTPS = /^https:\/\/[A-Za-z0-9\-._~/?#=&%+:@,;!]+$/;
 
 /** Each page id with the anchors a link to it may name. */
@@ -17,7 +17,7 @@ function pageAnchors(course: Course): ReadonlyMap<string, readonly string[]> {
 
 /**
  * Check every link in the course against what it points at (validator rules
- * V10 to V13, spec 3.3): lessons and reference files that exist, pages that
+ * V10 to V13): lessons and reference files that exist, pages that
  * declare the anchor, and `https` links that match the grammar.
  *
  * @returns every fault, in the order the links are found. Never throws.

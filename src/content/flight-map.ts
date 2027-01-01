@@ -13,7 +13,7 @@ export interface FlightStop {
 export interface FlightRow { readonly title: string; readonly stops: readonly FlightStop[] }
 
 /**
- * The flight map's rows (spec 6.3). Each row of the `:::map` block in
+ * The flight map's rows. Each row of the `:::map` block in
  * course.md becomes 1 row, and its stops are its stages' lessons in course
  * order. Nothing is kept by hand: the badges and labels come from the lesson headers.
  *

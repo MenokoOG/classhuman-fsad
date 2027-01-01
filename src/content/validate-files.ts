@@ -10,7 +10,7 @@ function isPlainPath(path: string): boolean {
   return !path.startsWith("~") && !path.includes("\\") && !parts.includes("..") && !parts.includes("");
 }
 
-/** The path inside the file's own repo: a file in the other repo is written with that repo's name in front (spec 2.6). */
+/** The path inside the file's own repo: a file in the other repo is written with that repo's name in front. */
 function pathInRepo(file: ReferenceFile, stageRepo: RepoName): string {
   const prefix = `${file.repo}/`;
   return file.repo !== stageRepo && file.path.startsWith(prefix) ? file.path.slice(prefix.length) : file.path;

@@ -1,8 +1,9 @@
 import { ContentError } from "./content-errors.ts";
+import { fenceOpenLines } from "./source-file.ts";
 import type { SourceFile } from "./types.ts";
 
 /**
- * The "hidden" set of spec 2.9: categories Cc, Cf, Zl, Zp, Co, Cs and Cn, and
+ * The "hidden" set: Unicode categories Cc, Cf, Zl, Zp, Co, Cs and Cn, and
  * every space separator other than the plain space.
  */
 const HIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cs}\p{Cn}]|[^\P{Zs} ]/gu;
@@ -10,7 +11,7 @@ const BOM = "\uFEFF";
 
 const codePoint = (char: string): string => `U+${(char.codePointAt(0) as number).toString(16).toUpperCase().padStart(4, "0")}`;
 
-/** The faults of one line outside a fence. A tab and a CR are rule V27's, so rule V26 skips them. */
+/** The faults of one line of prose. A tab and a CR are rule V27's, so rule V26 skips them. */
 function lineFaults(file: string, line: number, text: string, startsWithBom: boolean): ContentError[] {
   const errors: ContentError[] = [];
   for (const match of text.matchAll(HIDDEN)) {
@@ -33,8 +34,10 @@ function fileFaults(source: SourceFile): ContentError[] {
   const errors: ContentError[] = [];
   const startsWithBom = text.startsWith(BOM);
   if (startsWithBom) errors.push(new ContentError(file, 1, "V27", "the file starts with a byte order mark; remove it"));
+  // A fence's opening line is checked too: its title, path and label are prose, and only its content is kept as bytes.
+  const opens = fenceOpenLines(lines);
   lines.forEach((line, index) => {
-    if (!fenceLines.has(index + 1)) errors.push(...lineFaults(file, index + 1, line, startsWithBom && index === 0));
+    if (!fenceLines.has(index + 1) || opens.has(index + 1)) errors.push(...lineFaults(file, index + 1, line, startsWithBom && index === 0));
   });
   const ending = !text.endsWith("\n") ? "none" : text.endsWith("\n\n") ? "more" : null;
   if (ending) errors.push(new ContentError(file, lines.length, "V27", `the file must end with exactly 1 newline; it has ${ending}`));
@@ -42,9 +45,10 @@ function fileFaults(source: SourceFile): ContentError[] {
 }
 
 /**
- * Check the raw lines of every file (validator rules V26 and V27, spec 3.3):
- * no hidden character, tab, trailing space or CR outside a fence, no byte
- * order mark, and exactly 1 final newline.
+ * Check the raw lines of every file (validator rules V26 and V27): no hidden
+ * character, tab, trailing space or CR outside a fence's content, no byte
+ * order mark, and exactly 1 final newline. A fence's opening line is checked.
+ * The lines between it and its closing line aren't.
  *
  * @returns every fault, in file then line order. Never throws.
  */

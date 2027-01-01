@@ -19,7 +19,10 @@ describe("validateText", () => {
     ["a control character", "\u0007", "U+0007"],
     ["a line separator", "\u2028", "U+2028"],
     ["a private-use character", "\uE000", "U+E000"],
-    ["a code point past the BMP with no meaning", "\u{E0001}", "U+E0001"],
+    ["a format character past the BMP", "\u{E0001}", "U+E0001"],
+    ["an unassigned code point", "\u0378", "U+0378"],
+    ["a paragraph separator", "\u2029", "U+2029"],
+    ["a lone surrogate", "\uD800", "U+D800"],
   ])("V26: reports %s in prose", (_name, char, label) => {
     expect(check(page(`One${char}two.`))).toEqual([`${FILE}:7: V26: hidden character ${label} at column 4; remove it or write it in a fence with the nonascii flag`]);
   });
@@ -33,6 +36,22 @@ describe("validateText", () => {
 
   it("V26 and V27: leave fence content alone", () => {
     expect(check(page("```flow nonascii", "a\u00A0b\tc ", "```"))).toEqual([]);
+  });
+
+  it.each([
+    ["a no-break space in a title", '```flow title="a\u00A0b"', "V26: hidden character U+00A0 at column 17; remove it or write it in a fence with the nonascii flag"],
+    ["a zero-width space in a path", '```file id="f-a-1" path="src/a\u200B.py" lang="python"', "V26: hidden character U+200B at column 31; remove it or write it in a fence with the nonascii flag"],
+    ["a right-to-left override in a label", '```file id="f-a-1" path="a.py" lang="python" label="x\u202Ey"', "V26: hidden character U+202E at column 54; remove it or write it in a fence with the nonascii flag"],
+    ["a tab in a title", '```flow title="a\tb"', "V27: a tab at column 17; use spaces"],
+    ["a trailing space", '```flow title="a" ', "V27: trailing space; remove it"],
+  ])("V26 and V27: check a fence's opening line, because its values are prose: %s", (_name, open, fault) => {
+    expect(check(page(open, "a\u00A0b\tc ", "```"))).toEqual([`${FILE}:7: ${fault}`]);
+  });
+
+  it("V26 and V27: check the opening line of every fence, and of a fence that never closes", () => {
+    const where = (text: string) => validateText([readSourceFile(FILE, text)]).map((error) => `${error.line} ${error.field}`);
+    expect(where(page('```flow title="a\u00A0b"', "x", "```", '```flow title="c\u00A0d" nonascii', "y\u00A0 ", "```"))).toEqual(["7 V26", "10 V26"]);
+    expect(where(page('```flow title="a\u00A0b"', "x\t"))).toEqual(["7 V26"]);
   });
 
   it("V26: allows the visible non-ASCII characters the course uses", () => {

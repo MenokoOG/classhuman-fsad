@@ -16,7 +16,7 @@ export interface StatedCount {
   readonly line: number;
 }
 
-/** The 3 wordings of spec 10.5: the text right before the code span, and what the code span must be. */
+/** The 3 wordings a lesson states a test count in: the text right before the code span, and what the code span must be. */
 const PHRASES: readonly { readonly ending: string; readonly kind: StatedCountKind; readonly code: RegExp }[] = [
   { ending: "pytest says ", kind: "python-suite", code: /^(\d+) passed(?:, (\d+) skipped)?$/ },
   { ending: "pytest reports ", kind: "python-file", code: /^(\d+) passed$/ },
@@ -38,7 +38,7 @@ function countsIn(text: InlineText): Pick<StatedCount, "kind" | "passed" | "skip
 }
 
 /**
- * The test counts the lessons state, in course order (spec 10.5). Only
+ * The test counts the lessons state, in course order. Only
  * `Check: ` items are read. Checks with other wording, such as the live-server
  * checks, state no count. The rebuild script runs the tests and compares.
  */

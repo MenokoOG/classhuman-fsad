@@ -52,7 +52,7 @@ function missing(paths: readonly string[]): ContentError[] {
 }
 
 /**
- * Check the folder listing alone (validator rules V1 and V29, spec 3.3).
+ * Check the folder listing alone (validator rules V1 and V29).
  *
  * @param paths every path under `content/`, from the repo root, with `/`
  * between parts: `content/course.md`. A folder ends with a slash:

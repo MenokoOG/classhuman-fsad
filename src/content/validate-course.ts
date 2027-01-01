@@ -21,7 +21,7 @@ function countFaults(course: Course): ContentError[] {
 }
 
 /**
- * Check what needs the whole course (pass 4 of spec 3.3): every validator
+ * Check what needs the whole course (the last of the 4 passes): every validator
  * rule but the layout rules (V1, V29) and the text rules (V26, V27). Each
  * error's `field` is the rule id.
  *
