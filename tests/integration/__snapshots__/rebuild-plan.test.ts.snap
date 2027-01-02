@@ -4,7 +4,7 @@ exports[`the rebuild plan of the real course > replays and skips exactly these c
 "replay [setup setup-s2] (rookery) mkdir -p ~/dev/rookery
 replay [setup setup-s2] (rookery) cd ~/dev/rookery
 replay [setup setup-s2] (rookery) mkdir -p server tests
-replay [setup setup-s2] (rookery) touch server/__init__.py
+replay [setup setup-s2] (rookery) touch server/__init__.py tests/__init__.py
 replay [setup setup-s4] (rookery) uv sync
 replay [m1 m1-s1] (rookery) mkdir -p server/model tests
 replay [m1 m1-s1] (rookery) touch server/model/__init__.py
