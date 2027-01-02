@@ -5749,7 +5749,7 @@
         "paragraph:2cc53ff3c787c8e22f3e1d449900372d900abdc63688494bbfbaa47b14631542",
         "table:c7371ce176c948a09c2c1535ca60f098cdb6c555a22bb5ad38f49d8e3338fa85",
         "heading:090e9f6b93e2f9456ea5e48a73aa0c2c3afc89b59b6d72ac2abd81cb8e4116bd",
-        "list:bdf5e7615506cd6dd3d85975ff1599ceca02928d7521af88f8954a16f5d58bf2",
+        "list:f67ccf16b717bf1c0786f163fd7ae07c14617aab33fa3f79190cb72cc586c0fa",
         "facts:a091c9991eb1ae4d786b740fcf0e4b07605e8c9eef42cf33345663c42b88a263",
         "diagram:cd0956f97ee39c6105c84b602d5653d627cc3719ccd3bcc3fd7606da84b16737",
         "heading:e10dc4d55561e0a425cb3f43a6df9a02d1b17bf9cdf04d15d6abf2b75303cd97",
@@ -5838,8 +5838,8 @@
           "path": "tests/test_w4_safety.py",
           "label": null,
           "append": false,
-          "bytes": 7329,
-          "sha256": "0e8579c5fce6af5de68c8103c10fac60102ad185478e0e0628b2891f8863fae1"
+          "bytes": 8193,
+          "sha256": "8205cf840a5beda7f983f3925ee001cc89d9f5b0a49e6b27d59159393bf5764b"
         },
         {
           "id": "f-w4-2",
@@ -5847,8 +5847,8 @@
           "path": "server/aws/prompts.py",
           "label": null,
           "append": false,
-          "bytes": 1633,
-          "sha256": "f36b2b02ad7abf95d0bd3063db08adbb0452b5501da98c2e5a2bda0dbc96cb4e"
+          "bytes": 1581,
+          "sha256": "c0271a2437f36b29ab421f6833a2c68a4953a5f9a5709d1eda89c9d93649562d"
         },
         {
           "id": "f-w4-3",
@@ -5874,8 +5874,8 @@
           "path": "server/aws/defense.py",
           "label": null,
           "append": false,
-          "bytes": 2199,
-          "sha256": "096b6272d8b39ed81b2f3afd0c39cd383a6dc96d5c17405da97efa55a9448149"
+          "bytes": 2862,
+          "sha256": "953d0c6e58a673791769f594a0fc6a6df1d412d7810e767c60b46b6490e3ce41"
         }
       ]
     },
