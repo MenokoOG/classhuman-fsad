@@ -38,7 +38,7 @@ Step: Make the repo
 mkdir -p ~/dev/rookery && cd ~/dev/rookery
 git init -b main
 mkdir -p server tests
-touch server/__init__.py
+touch server/__init__.py tests/__init__.py
 ```
 
 Check: `pwd` ends in `/dev/rookery` and starts with your home folder.
