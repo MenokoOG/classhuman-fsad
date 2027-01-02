@@ -399,7 +399,7 @@
         "small:f05af2361c0ae4962512fd9e459563611225af846936bd82457037621240681c",
         "heading:892e0772bce30a4eb3b053ccbb21d0ff9d77a9a4ea0b7a5a98f609af1f08542f",
         "paragraph:0976c0923da83bae5e5528d65ed5b5985c8a49d0168d334488f8165657060beb",
-        "facts:b11ebeda6432dd1fec4c517f1ee4ab5ade113b52da6de51d6434f01763e4c18e",
+        "facts:037f6af3f1fadc26e3101cb857e24400746aef6313324906cdf6b22cb4cc0550",
         "note:b9e1389e46ca221b63df0331b8c413e8d418099cb35fdde17ad81a6da37dc456",
         "paragraph:d7f96e2952f5a87a8499624af1b6f318c65e7fbdb492acdb5e1675df41500665",
         "heading:d80f0ef2dd22e5cfb53b18bc0c8a5d2828f56d68928568f87fde8ad782eee658",
@@ -472,7 +472,7 @@
       "criteria": [
         "9f39daa92b75099494716bfcaf85c67afa9e1531f5f08a523d3b541acbde2d37",
         "91a9103b79245eaf28ef0968753392f793d7d4d6391ce7ce002808572f76a977",
-        "ec616e54f38cc8fe5f265fad9370cf0171cf9a3540f9d3d0ab4c9aef9d835b0e",
+        "7e496259a13f302986dbcfa13210de61d941dbfa6f03a1395e366a28049cdbf3",
         "8d159797ba3cf4b8ff70edcef13848b2b0a7bd8076c480c4d7840c9967bb3d1a"
       ],
       "links": [
@@ -493,8 +493,8 @@
           "path": "tests/test_m3_tools.py",
           "label": null,
           "append": false,
-          "bytes": 2227,
-          "sha256": "c5de868c45b57f442f81a1893584f6520475b860b8b32582bac8d08b8e450b9c"
+          "bytes": 2741,
+          "sha256": "f56cdcd053d346926b1aa80a704bc8c1f1f2d297f636a91b928dec0b0d73e32d"
         },
         {
           "id": "f-m3-2",
@@ -502,8 +502,8 @@
           "path": "server/tools/tool.py",
           "label": null,
           "append": false,
-          "bytes": 1173,
-          "sha256": "7452c4cf1070d63b54594c22e212627db1a71f624b4a7cd87325e8046343d145"
+          "bytes": 1286,
+          "sha256": "06c8aa7081c6c4ac0bc6c02642b68fdaed95efa996a92f7a6f1f56df21a5fc0a"
         },
         {
           "id": "f-m3-3",
@@ -529,8 +529,8 @@
           "path": "server/tools/registry.py",
           "label": null,
           "append": false,
-          "bytes": 2827,
-          "sha256": "8eab86650b09b51505ac0212baf6111cb0e719cd2ef3e57d262160977ce5e644"
+          "bytes": 3495,
+          "sha256": "38259fb92b8eb2bbc03dd1656f149ebf7e2e834d9ce0fff6ef604fa997dfeea0"
         },
         {
           "id": "f-m3-6",
@@ -565,8 +565,8 @@
           "path": "server/tools/station_tools.py",
           "label": null,
           "append": false,
-          "bytes": 2023,
-          "sha256": "13c0b60d4d6fafb0ad64fb608cffbe1bb35f4e739e0c82976f5e972e90ecdba3"
+          "bytes": 2048,
+          "sha256": "e333c132d83fdbfec20b0891c2b02cf5289d0cf6b100cb1ea632fea533b3b2f7"
         }
       ]
     },
@@ -2853,8 +2853,8 @@
           "path": "test/b2.test.ts",
           "label": null,
           "append": false,
-          "bytes": 1983,
-          "sha256": "2107a47a0a2f61dc76807e0a732dc5dcad9edb08f1e19a567f1bbc9c8f63cefe"
+          "bytes": 2525,
+          "sha256": "f1bcfe989e7b745d298f74153eb07f36a95eb097b093a4e24d770f04b2c3f22b"
         },
         {
           "id": "f-b2-2",
@@ -2871,8 +2871,8 @@
           "path": "src/tools/tool.ts",
           "label": null,
           "append": false,
-          "bytes": 881,
-          "sha256": "ae43e7ccc28a8a0f6c0de679523c64f31ead7535e63017a22b4126a33ffce5e4"
+          "bytes": 992,
+          "sha256": "22a74029d80fe2e608ed19078b440fc23e5b803243819060c268d65a40f544a5"
         },
         {
           "id": "f-b2-4",
@@ -2889,8 +2889,8 @@
           "path": "src/tools/registry.ts",
           "label": null,
           "append": false,
-          "bytes": 2453,
-          "sha256": "04583cd10cd1678165f1194958e1709c023671671b170db08585344a7b9add71"
+          "bytes": 3051,
+          "sha256": "bd652cc3ffb843f68bc74bb6fa9bbd937348f390c877418bb7b0b0c10a4770c8"
         },
         {
           "id": "f-b2-6",
@@ -2898,8 +2898,8 @@
           "path": "src/tools/stationTools.ts",
           "label": null,
           "append": false,
-          "bytes": 1851,
-          "sha256": "9980895d1eb7d806e17fc08fcc0a8d7f6c0b4babc83d19619e8e6649a64f5e3e"
+          "bytes": 1871,
+          "sha256": "56b3d5ae964f2ee352f3336f11b0b0d552cbc90c434891a05b4567eeb34b2ea3"
         },
         {
           "id": "f-b2-7",
